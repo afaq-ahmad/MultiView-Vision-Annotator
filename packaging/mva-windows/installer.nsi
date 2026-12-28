@@ -21,6 +21,8 @@ VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "MultiView Vision Annotator"
 VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}"
 Function .onInit
+  ; Fixed per-user app path, separate from user annotation data.
+  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\MultiView Vision Annotator"
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "64-bit Windows required."
     Abort
