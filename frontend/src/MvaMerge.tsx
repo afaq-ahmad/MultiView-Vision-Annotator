@@ -1,0 +1,20 @@
+import {useState} from 'react';
+import {useStore} from './store';
+import {parseLocalIds} from './multicam-track-controls';
+import {planMerge,applyMerge,type MergePlan} from './mva-merge';
+import {Button} from './components/ui/button';
+import {Input} from './components/ui/input';
+import {NativeSelect} from './components/ui/native-select';
+import type {CameraSession} from './multicam';
+
+export function MvaMerge({video,frame,frameCount,session,initialSource='',initialTarget='',onDone}:{video:string;frame:number;frameCount:number;session?:CameraSession;initialSource?:string;initialTarget?:string;onDone:(id:string)=>void}){
+ const [sources,setSources]=useState(initialSource),[target,setTarget]=useState(initialTarget),[scope,setScope]=useState('all'),[start,setStart]=useState(String(frame)),[end,setEnd]=useState(String(frameCount-1)),[plan,setPlan]=useState<MergePlan|null>(null),[choices,setChoices]=useState<Record<number,string>>({}),[revision,setRevision]=useState(-1),[confirm,setConfirm]=useState(false),[error,setError]=useState('');
+ function reset(){setPlan(null);setChoices({});setConfirm(false)}
+ return <div className="grid gap-2"><p className="text-sm">Merge or reassign boxes in this camera. Geometry and occlusion stay unchanged; the target retains its global association. For conflicting global links, unlink or correct the source first.</p>
+ <label>Source local IDs<Input value={sources} onChange={e=>{setSources(e.target.value);reset()}} placeholder="23, 41, 18"/></label><label>Target local ID<Input type="number" min={1} value={target} onChange={e=>{setTarget(e.target.value);reset()}}/></label>
+ <label>Frame scope<NativeSelect value={scope} onChange={e=>{setScope(e.target.value);reset()}}><option value="all">Entire recording</option><option value="current">Current frame only</option><option value="range">Selected frame range</option></NativeSelect></label>
+ {scope==='range'&&<div className="grid grid-cols-2 gap-2"><label>From<Input type="number" value={start} onChange={e=>{setStart(e.target.value);reset()}}/></label><label>To<Input type="number" value={end} onChange={e=>{setEnd(e.target.value);reset()}}/></label></div>}
+ <Button variant="outline" disabled={!sources.trim()||!target} onClick={()=>{setError('');reset();try{const p=useStore.getState().project!;const next=planMerge(p.state,video,parseLocalIds(sources),Number(target),scope==='all'?0:scope==='current'?frame:Number(start),scope==='all'?frameCount-1:scope==='current'?frame:Number(end),frameCount);if(session){const links=new Map(session.assignments.filter(a=>a.video_id===video).map(a=>[a.identity_uuid,a.person_uuid]));if(next.sources.some(id=>links.has(id)&&links.get(id)!==links.get(next.target||'')))throw Error('Source and target global IDs differ. Resolve or unlink source associations first.')}setPlan(next);setRevision(p.revision)}catch(e){setError(String(e))}}}>Preview merge / reassign</Button>
+ {plan&&<><p>{plan.count} source boxes, {plan.start}–{plan.end}, {plan.conflicts.length} conflicting frames. Choose explicitly which box to keep.</p>{plan.conflicts.map(c=><label key={c.frame}>Frame {c.frame}<NativeSelect value={choices[c.frame]||''} onChange={e=>{setChoices(old=>({...old,[c.frame]:e.target.value}));setConfirm(false)}}><option value="">Choose a box to keep</option>{c.rows.map(r=><option key={r.id} value={r.id}>Keep local ID {r.local}</option>)}</NativeSelect></label>)}<label className="flex gap-2"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>Confirm this edit and any explicitly selected duplicate deletions.</label><Button disabled={!confirm||plan.conflicts.some(c=>!choices[c.frame])} onClick={()=>{const s=useStore.getState();if(s.project?.revision!==revision){setError('Annotations changed. Preview again.');reset();return}let result='';if(s.commit('Merge / reassign local tracks',d=>{result=applyMerge(d,plan,choices)})){s.selectPerson(result);onDone(result);reset()}else setError(useStore.getState().notice||'Merge failed')}}>Apply merge / reassign</Button></>}
+ {error&&<p className="error" role="alert">{error}</p>}</div>
+}

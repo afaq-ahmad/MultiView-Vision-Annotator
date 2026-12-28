@@ -1,2 +1,2 @@
-"""PitchStudio fork version."""
-APP_VERSION = "0.2.0"
+"""MultiView Vision Annotator release version."""
+APP_VERSION = "0.3.0"

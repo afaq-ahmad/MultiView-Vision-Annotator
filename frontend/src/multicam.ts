@@ -5,8 +5,8 @@ export type SessionCamera={id:string;name:string;video_id:string;offset_seconds:
 export type SessionPerson={id:string;person_id:number;name:string;color:string;color_group?:string|null};
 export type CameraAssignment={video_id:string;identity_uuid:string;person_uuid:string};
 export type ResumePoint={camera_id:string;time_seconds:number};
-export type CameraSession={checkpoint?:ResumePoint;id:string;project_id:string;mode:'multicamera';name:string;revision:number;created_at:string;updated_at:string;cameras:SessionCamera[];people:SessionPerson[];assignments:CameraAssignment[]};
-export type SessionContent=Pick<CameraSession,'name'|'cameras'|'people'|'assignments'>;
+export type CameraSession={strict_ids?:boolean;checkpoint?:ResumePoint;id:string;project_id:string;mode:'multicamera';name:string;revision:number;created_at:string;updated_at:string;cameras:SessionCamera[];people:SessionPerson[];assignments:CameraAssignment[]};
+export type SessionContent=Pick<CameraSession,'name'|'cameras'|'people'|'assignments'|'strict_ids'>;
 export type CameraTiming={seconds:number[];end:number;frameDuration:number};
 
 /** Source presentation timestamps, normalized once per recording; never map by another camera's frame number. */
@@ -43,7 +43,7 @@ export function stepSessionFrame(timing:CameraTiming|undefined,time:number,offse
  const next=current===null?(time<offset?0:timing.seconds.length-1):Math.max(0,Math.min(timing.seconds.length-1,current+direction));
  return sessionTimeForFrame(timing,next,offset);
 }
-export function sessionContent(session:CameraSession):SessionContent{return structuredClone({name:session.name,cameras:session.cameras,people:session.people,assignments:session.assignments});}
+export function sessionContent(session:CameraSession):SessionContent{return structuredClone({strict_ids:session.strict_ids??false,name:session.name,cameras:session.cameras,people:session.people,assignments:session.assignments});}
 export function assignSharedPerson(assignments:CameraAssignment[],videoId:string,identityUuid:string,personUuid:string|null){
  const rest=assignments.filter(a=>!(a.video_id===videoId&&a.identity_uuid===identityUuid));
  return personUuid?[...rest,{video_id:videoId,identity_uuid:identityUuid,person_uuid:personUuid}]:rest;

@@ -10,9 +10,9 @@ Check-Exit 'Check architecture'
 Check-Exit 'Install PyInstaller'
 # One-folder build: only distribute the entire directory, not the executable alone.
 $frontend = Join-Path (Get-Location) "frontend\dist"
-& .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onedir --console --name PitchStudioAnnotator --distpath deliverables/windows --workpath .pitchstudio-build/work --specpath .pitchstudio-build --paths (Get-Location).Path --add-data "${frontend}:frontend/dist" --collect-all av --collect-all ijson --collect-submodules uvicorn --collect-submodules websockets --exclude-module torch --exclude-module ultralytics scripts/pitchstudio_desktop.py
+& .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onedir --console --name MultiViewVisionAnnotator --icon assets/mva.ico --distpath deliverables/windows --workpath .pitchstudio-build/work --specpath .pitchstudio-build --paths (Get-Location).Path --add-data "${frontend}:frontend/dist" --collect-all av --collect-all ijson --collect-submodules uvicorn --collect-submodules websockets --exclude-module torch --exclude-module ultralytics scripts/pitchstudio_desktop.py
 Check-Exit 'Build executable'
-$folder = 'deliverables\windows\PitchStudioAnnotator'
+$folder = 'deliverables\windows\MultiViewVisionAnnotator'
 Copy-Item LICENSE -Destination "$folder\LICENSE"
 Copy-Item README.md -Destination "$folder\README.md"
 Copy-Item docs/PITCH_WINDOWS.md -Destination "$folder\PITCH_WINDOWS.md"
@@ -34,7 +34,7 @@ Copy-Item packaging/third-party -Destination "$folder\UPSTREAM-THIRD-PARTY" -Rec
 # Use an isolated temporary data directory during the built EXE smoke check.
 $oldData=$env:PITCHSTUDIO_DATA
 $env:PITCHSTUDIO_DATA=Join-Path (Get-Location) '.pitchstudio-build\selftest-data'
-try { & "$folder\PitchStudioAnnotator.exe" --self-test; Check-Exit 'Packaged executable self-test' }
+try { & "$folder\MultiViewVisionAnnotator.exe" --self-test; Check-Exit 'Packaged executable self-test' }
 finally { $env:PITCHSTUDIO_DATA=$oldData }
-Get-FileHash "$folder\PitchStudioAnnotator.exe" -Algorithm SHA256 | Format-List
-Write-Host "Built $folder\PitchStudioAnnotator.exe. Share the entire $folder directory."
+Get-FileHash "$folder\MultiViewVisionAnnotator.exe" -Algorithm SHA256 | Format-List
+Write-Host "Built $folder\MultiViewVisionAnnotator.exe. Share the entire $folder directory."

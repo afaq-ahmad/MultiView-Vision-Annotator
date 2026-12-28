@@ -1,8 +1,18 @@
-# PitchStudio Annotator
+<p align="center"><img src="assets/mva-logo.png" width="100" alt="MultiView Vision Annotator logo"></p>
 
-Local, frame-accurate multi-view player annotation for football and other field sports. Start from detector/tracker outputs, correct one full-player box per camera/frame, then correct identities and colour groups without inventing 3D positions.
+# MultiView Vision Annotator (MVA) 0.3.0
 
-**Based on [FrameInsight Annotator](https://github.com/frameinsight/frameinsight-annotator), MIT, revision `0614a5ef36469025cc5b5df4953a93935f351986`.** Thanks to the original FrameInsight contributors for their excellent video annotation engine, exact frame ledger, editor, history, validation and multi-camera features. Original copyright and MIT license remain in [LICENSE](LICENSE); original README and release workflow are retained as references under [docs/upstream](docs/upstream/). PitchStudio is an independent adaptation, not an official FrameInsight release.
+**Open-source visual annotation for single-camera and synchronized multi-camera workflows.**
+
+![Illustrated multi-camera annotation workflow](docs/images/workflow.svg)
+
+MVA is designed for computer-vision engineers and annotators correcting detection, tracking and cross-camera identity predictions. Use it for sports, events, pedestrians and other tracking datasets. Work on exact video frames as images, retain source-pixel geometry, and use local/global identities independently. Standalone image datasets can be prepared as a numbered video/image sequence; MVA currently indexes video recordings, not arbitrary still-image folders.
+
+**Previously PitchStudio Annotator.** The repository remains at its existing URL until the owner chooses to rename it to `multiview-vision-annotator`. Existing `pitchstudio.annotations` JSON, database paths and environment variables remain compatible.
+
+Start from tracker outputs or create boxes manually. Correct full-object boxes, local IDs, optional global identities and colour/group labels. All processing is local. No 3D ground truth is inferred.
+
+**Based on [FrameInsight Annotator](https://github.com/frameinsight/frameinsight-annotator), MIT, revision `0614a5ef36469025cc5b5df4953a93935f351986`.** Thanks to the original FrameInsight contributors for their excellent video annotation engine, exact frame ledger, editor, history, validation and multi-camera features. Original copyright and MIT license remain in [LICENSE](LICENSE); original README and release workflow are retained as references under [docs/upstream](docs/upstream/). MVA is an independent adaptation, not an official FrameInsight release.
 
 ## Quick start (local only)
 
@@ -15,7 +25,7 @@ py -3.12 --version
 .\scripts\setup.ps1
 ```
 
-Double-click **Start-PitchStudio.cmd** or run ` .\.venv\Scripts\python.exe scripts\pitchstudio_desktop.py ` in PowerShell. For frontend changes use ` .\scripts\setup.ps1 -RebuildFrontend `. See [Windows, Node/npm and EXE build instructions](docs/PITCH_WINDOWS.md) for complete instructions.
+Double-click **Start-MVA.cmd** or run ` .\.venv\Scripts\python.exe scripts\pitchstudio_desktop.py ` in PowerShell. For frontend changes use ` .\scripts\setup.ps1 -RebuildFrontend `. See [Windows, Node/npm and EXE build instructions](docs/PITCH_WINDOWS.md) for complete instructions.
 
 Linux:
 ```bash
@@ -27,7 +37,7 @@ Use http://127.0.0.1:8765. Keep the terminal open; export/save before Ctrl+C. No
 
 ### Windows team EXE
 
-On a Windows x64 developer machine, run ` .\scripts\build-windows.ps1 ` (use `-RebuildFrontend` if code has changed). Ship the **whole** `deliverables/windows/PitchStudioAnnotator` folder. End users need neither Python nor npm. Windows executable build and full workstation tests remain to be performed on Windows. See the build guide.
+On a Windows x64 developer machine, run ` .\scripts\build-windows.ps1 ` (use `-RebuildFrontend` if code has changed). Ship the **whole** `deliverables/windows/MultiViewVisionAnnotator` folder. End users need neither Python nor npm. To create a single setup EXE, install NSIS 3.x and run `.\scripts\build-installer.ps1 -RebuildFrontend`. Windows build and runtime smoke tests must be performed on Windows. See the build guide.
 
 ## Daily event workflow
 
@@ -35,9 +45,9 @@ On a Windows x64 developer machine, run ` .\scripts\build-windows.ps1 ` (use `-R
    ```bash
    python scripts/convert_sportsflite.py path/to/player-visualization.json event-annotations.json
    ```
-   The tool prints counts. It never overwrites an input/output file. Default: all observed detections (including detector boxes not forwarded into 3D); optional `--only-forwarded` restricts to forwarded detections. Prediction-only/Kalman rows are ignored. The portable format is independent of SportsFlite.
+   The tool prints counts. It never overwrites an input/output file. Default: all observed detections (including detector boxes not forwarded into 3D); optional `--only-forwarded` restricts to forwarded detections; `--exclude-outside-pitch` removes only detections explicitly marked outside the pitch. Prediction-only/Kalman rows are ignored. The portable format is independent of SportsFlite.
 2. Create a project (one main event, Player class). Add the 4–6 original videos via the video library and wait for exact frame indexing. Use local paths on a trusted machine or upload from local disk. Do not transcode, trim, rotate or resize these files before importing metadata unless you also transform frame indices/coordinates.
-3. Create a multi-camera session. Expand **Import portable PitchStudio JSON**, choose the manifest, click **Read and validate manifest**. Explicitly map each camera to its exact source video. Dimensions, FPS and frame count must agree. Import into an unannotated project/video set only, to prevent overwriting work. Confirm the mapping. If metadata is partially incorrect, fix it before import.
+3. Create a multi-camera session. Expand **Import portable annotation JSON**, choose the manifest, click **Read and validate manifest**. Explicitly map each camera to its exact source video. Dimensions, FPS and frame count must agree. Use a fresh project/video set for the safest import. To reuse already annotated recordings, choose confirmed replacement; any recording shared with another session is blocked. Confirm the mapping. If metadata is partially incorrect, fix it before import.
 4. Select a pane to edit it. All views follow the common timeline. The active camera supplies the exact source frame. Use **Synchronize cameras** to set integer source-frame skips; a positive skip means the source frame at that index corresponds to session time 0. You can also use the native fractional offset alignment controls. Other cameras may be out of range and show no frame. Press play for review; pause before editing.
 5. Zoom with the mouse wheel or +/- controls, pan with the hand tool/Space drag. Per-video zoom and normalized source center persist across frames, pane switches and viewport resize during the workspace session. Fit resets the selected view. The active view is directly editable; click another pane to make it active.
 6. Correct a single full-body box: draw, move, resize or delete; use the same editable geometry for imported and hand-drawn boxes. Full-body extent is an estimate where a partially occluded body cannot be seen. Do not fabricate a box for a completely invisible player. Normal multicamera box edits do not automatically fill missing frames; use explicit interpolation only when you intend it and verify every generated frame. Native undo/redo and autosave apply to local edits.
@@ -51,8 +61,20 @@ On a Windows x64 developer machine, run ` .\scripts\build-windows.ps1 ` (use `-R
 ## Pause, stop and continue
 
 - On the same instance, reopen the existing session; native autosave persists all annotations and synchronization. The browser remembers the last paused/edited position for that session.
-- To move to another machine or resume from a file, export portable JSON after saved status. Re-add/index the same original source videos in a fresh project and choose the exported JSON in **Import portable PitchStudio JSON**. The importer restores exact camera offsets and current camera/time, and checks the saved SHA-256 where available. Confirm the mapping and tick the checkpoint restoration checkbox if you trust your own export and want its checked-frame progress and previous explicit identity links restored.
-- Never import a checkpoint over an existing annotated project. This guards against accidental duplicate data/overwrites. Portable JSON is not the full native project backup: undo history, editor UI state, legacy multi-geometry/track-specific metadata are not reproduced. Keep native project backups for full-fidelity rollback. A deleted track is absent from the export; do not load the original predictions to resume from corrected labels.
+- To move to another machine or resume from a file, export portable JSON after saved status. Re-add/index the same original source videos in a fresh project and choose the exported JSON in **Import portable annotation JSON**. The importer restores exact camera offsets and current camera/time, and checks the saved SHA-256 where available. Confirm the mapping and tick the checkpoint restoration checkbox if you trust your own export and want its checked-frame progress and previous explicit identity links restored.
+- To replace a checkpoint in an existing session, open **Session settings → Annotation management**. Download a backup, validate and map the new manifest, choose whether to retain current synchronization, preview counts, and confirm. Clearing labels retains camera membership and original recordings. Replacement is one database transaction; shared recordings are protected. Portable JSON is not the full native project backup: undo history, editor UI state, legacy multi-geometry/track-specific metadata are not reproduced. Keep native project backups for full-fidelity rollback. A deleted track is absent from the export; do not load the original predictions to resume from corrected labels.
+
+## Review identities and completeness
+
+![Illustrated local and global frame coverage](docs/images/coverage.svg)
+
+Open **Statistics** in the camera workspace for per-camera/local/global IDs, colour groups, annotation counts, full-recording and within-track coverage, internal missing-frame ranges, unassigned tracks and duplicate IDs. Click a track or gap to seek to the correct original frame on the synchronized timeline. CSV and JSON report downloads include the complete session. Missing frames inside a track are review candidates, not proof that a visible object was missed.
+
+Use **Merge / reassign local IDs** in the camera panel, or enter an already-used ID in the edit dialog. Enter source IDs and a target; specify the whole recording, current frame or a range. Preview collisions and explicitly choose the retained box at each conflict. Resolve incompatible global links first. No new boxes are inferred. Undo/redo uses native annotation history.
+
+In session settings, enable **One box per local and global ID in each camera frame** for single-object tracking. New portable imports enable this by default unless restoring an explicitly conflicting legacy checkpoint that requires review. Multi-class general annotation can leave strict mode off. Cross-camera repetitions and non-overlapping fragments are valid. Existing conflicts are reported rather than silently discarded.
+
+See [workflow reference](docs/MVA_WORKFLOW.md) for replacement safety, identity correction, coverage, install and migration notes.
 
 ## Data and team use
 
@@ -69,4 +91,4 @@ Backend: Python/FastAPI, Pydantic, SQLite, PyAV. Frontend: React/TypeScript, Kon
 .venv/bin/python -m pytest -q
 cd frontend && npm test && npm run build
 ```
-See the upstream docs for native editor shortcuts and native file formats. Some legacy documentation describes features that are intentionally disabled or superseded; this README is authoritative for PitchStudio.
+See the upstream docs for native editor shortcuts and native file formats. Some legacy documentation describes features that are intentionally disabled or superseded; this README is authoritative for MVA.

@@ -171,8 +171,12 @@ def apply(pid, operation: Operation):
         validate_state(state, project['videos'], visible_only=True)
         # Session associations are separate from local geometry. Preserve removed
         # mappings for a later annotation undo without exposing dangling tracks.
-        from .multicam import prune_assignments
+        from .multicam import prune_assignments, list_sessions, identity_conflicts
         prune_assignments(c, pid, state, changes=operation.changes)
+        for session in list_sessions(pid,c):
+            if session.get('strict_ids'):
+                conflicts=identity_conflicts(state,session)
+                if conflicts:raise ValueError(conflicts[0])
         classes = list(project.get('classes', []))
         palette = dict(project.get('class_colors', {}))
         for identity in state['identities'].values():

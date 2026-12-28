@@ -49,7 +49,7 @@ async def lifespan(app):
                 c.execute('UPDATE videos SET data=? WHERE id=?',(json.dumps(v),row['id']))
     yield
     worker.stop()
-app=FastAPI(title='PitchStudio Annotator',version=APP_VERSION,lifespan=lifespan)
+app=FastAPI(title='MultiView Vision Annotator',version=APP_VERSION,lifespan=lifespan)
 from .benchmarks.api import router as lab_router
 app.include_router(lab_router)
 from .datasets.api import router as dataset_router

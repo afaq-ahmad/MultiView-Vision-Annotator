@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="MultiView Vision Annotator">
+ <rect x="4" y="4" width="248" height="248" rx="42" fill="#102b3d"/>
+ <g fill="none" stroke="#8de7dd" stroke-width="8" stroke-linejoin="round">
+  <rect x="23" y="39" width="91" height="128" rx="12"/><rect x="142" y="39" width="91" height="128" rx="12"/>
+  <path d="M68 167v43h120v-43M128 210v20"/>
+ </g>
+ <g fill="none" stroke="#f5f8ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="42" y="54" width="53" height="95" rx="5" stroke="#2dd4bf"/>
+  <rect x="161" y="54" width="53" height="95" rx="5" stroke="#2dd4bf"/>
+  <circle cx="68.5" cy="74" r="8"/><path d="M68.5 85v30m-17-13 17-17 17 17m-17 13-12 23m12-23 12 23"/>
+  <circle cx="187.5" cy="74" r="8"/><path d="M187.5 85v30m-17-13 17-17 17 17m-17 13-12 23m12-23 12 23"/>
+ </g><circle cx="128" cy="210" r="12" fill="#2dd4bf"/>
+</svg>
