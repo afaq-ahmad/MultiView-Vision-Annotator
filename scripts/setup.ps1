@@ -24,4 +24,4 @@ if ($RebuildFrontend -or !(Test-Path 'frontend\dist\index.html')) {
 }
 & .\.venv\Scripts\python.exe scripts/pitchstudio_desktop.py --self-test
 Check-Exit 'Application self-test'
-Write-Host 'Setup completed. Double-click Start-PitchStudio.cmd.'
+Write-Host 'Setup completed. Double-click Start-MVA.cmd.'

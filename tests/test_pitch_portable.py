@@ -173,3 +173,52 @@ def test_bulk_delete_persistence_and_undo_keeps_other_cameras_and_global_links(t
     restored=load_dataset(export_portable(session['id']).body)
     assert sum(len(c.annotations) for c in restored.cameras)==6
     assert len([o for o in restored.cameras[0].annotations if o.global_id is not None])==3
+
+
+def test_replace_and_clear_same_session_with_stale_preview_and_shared_guard(tmp_path,monkeypatch):
+    from backend.app.pitch_api import replacement_impact, clear_portable
+    from backend.app.multicam import create_session, get_session
+    doc=Dataset.model_validate(specimen());pid,mapping=setup_db(tmp_path,monkeypatch,doc)
+    session=make_import(pid,doc,mapping,0)['session'];sid=session['id']
+    modified=specimen();modified['cameras'][0]['annotations'][:]=modified['cameras'][0]['annotations'][:1]
+    modified['cameras'][0]['skip_frames']=0;new=Dataset.model_validate(modified)
+    with db.connect() as c: impact=replacement_impact(c,db.get_state(c,pid),mapping,new,sid,True,False)
+    snapshot=db.snapshot(pid)
+    with pytest.raises(ValueError,match='preview changed'):
+        make_import(pid,new,mapping,snapshot['revision'],replace=True,session_id=sid,replacement_token='wrong')
+    assert db.snapshot(pid)==snapshot
+    out=make_import(pid,new,mapping,snapshot['revision'],replace=True,session_id=sid,replacement_token=impact['replacement_token'])
+    assert out['session']['id']==sid and out['session']['cameras']==session['cameras']
+    assert out['boxes']==3
+    assert len(load_dataset(export_portable(sid).body).cameras[0].annotations)==1
+    assert get_session(sid)['strict_ids']
+    clear=clear_portable(sid,'');cleared=clear_portable(sid,clear['replacement_token'])['session']
+    assert cleared['id']==sid and cleared['cameras']==session['cameras'] and not cleared['people']
+    assert not db.snapshot(pid)['state']['observations']
+    create_session(pid,{'name':'Other session','cameras':session['cameras'][:2]})
+    with pytest.raises(ValueError,match='shared with session'):
+        clear_portable(sid,'')
+
+
+def test_replacement_after_deleted_session(tmp_path,monkeypatch):
+    from backend.app.pitch_api import replacement_impact
+    doc=Dataset.model_validate(specimen());pid,mapping=setup_db(tmp_path,monkeypatch,doc)
+    old=make_import(pid,doc,mapping,0)['session']
+    # Delete only session metadata; the source recordings and labels still exist.
+    from backend.app.multicam import delete_camera_session
+    delete_camera_session(old['id'],old['revision'],True)
+    with db.connect() as c:impact=replacement_impact(c,db.get_state(c,pid),mapping,doc)
+    result=make_import(pid,doc,mapping,impact['project_revision'],replace=True,replacement_token=impact['replacement_token'])
+    assert result['session']['id']!=old['id']
+    assert len(db.snapshot(pid)['state']['observations'])==6
+
+
+def test_strict_global_assignment_rejects_same_camera_overlap(tmp_path,monkeypatch):
+    from backend.app.multicam import update_session
+    doc=Dataset.model_validate(specimen());pid,mapping=setup_db(tmp_path,monkeypatch,doc)
+    session=make_import(pid,doc,mapping,0)['session']
+    body={k:copy.deepcopy(session[k]) for k in ('name','cameras','people','assignments','revision','strict_ids')}
+    local=[a for a in body['assignments'] if a['video_id']==mapping['C0']]
+    local[1]['person_uuid']=local[0]['person_uuid']
+    with pytest.raises(ValueError,match='duplicate global ID'):
+        update_session(session['id'],body)

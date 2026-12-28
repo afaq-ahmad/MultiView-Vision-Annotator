@@ -1,3 +1,4 @@
+import {PitchImport,ImpactTable,type Impact} from './PitchImport';
 import {useEffect,useState} from 'react';
 import {Camera,LoaderCircle,Plus,Trash2} from 'lucide-react';
 import {api} from './api';
@@ -9,11 +10,12 @@ import {Input} from './components/ui/input';
 import {NativeSelect} from './components/ui/native-select';
 
 type LibraryVideo=Video&{project_id:string};
-type Props={session:CameraSession;onSave:(content:SessionContent)=>Promise<void>;onClose:()=>void};
+type Props={session:CameraSession;onSave:(content:SessionContent)=>Promise<void>;onClose:()=>void;onBeforeChange?:()=>Promise<void>;onReplaced?:(session:CameraSession)=>Promise<void>};
 const message=(error:unknown)=>error instanceof Error?error.message:String(error);
 
 /** Editing session membership never deletes a recording or its local annotations. */
-export function CameraSessionSettings({session,onSave,onClose}:Props){
+export function CameraSessionSettings({session,onSave,onClose,onBeforeChange,onReplaced}:Props){
+ const [strict,setStrict]=useState(!!session.strict_ids),[importBusy,setImportBusy]=useState(false),[clearImpact,setClearImpact]=useState<Impact|null>(null),[confirmed,setConfirmed]=useState(false);
  const [name,setName]=useState(session.name);
  const [cameras,setCameras]=useState<SessionCamera[]>(()=>structuredClone(session.cameras));
  const [videos,setVideos]=useState<LibraryVideo[]>([]);
@@ -43,11 +45,11 @@ export function CameraSessionSettings({session,onSave,onClose}:Props){
   setBusy(true);setError('');
   try{
    const kept=new Set(cameras.map(camera=>camera.video_id));
-   await onSave({name:name.trim(),cameras:cameras.map(camera=>({...camera,name:camera.name.trim()})),people:structuredClone(session.people),assignments:session.assignments.filter(assignment=>kept.has(assignment.video_id))});
+   await onSave({strict_ids:strict,name:name.trim(),cameras:cameras.map(camera=>({...camera,name:camera.name.trim()})),people:structuredClone(session.people),assignments:session.assignments.filter(assignment=>kept.has(assignment.video_id))});
    onClose();
   }catch(error){setError(message(error));}finally{setBusy(false);}
  }
- return <Modal title="Camera session settings" onClose={onClose} busy={busy} description="Rename this session or change its camera recordings. Videos and their annotations remain in your project.">
+ return <Modal title="Camera session settings" onClose={onClose} busy={busy||importBusy} description="Rename this session or change its camera recordings. Videos and their annotations remain in your project.">
   <label className="grid gap-2 text-sm">Session name<Input aria-label="Edit camera session name" value={name} maxLength={150} disabled={busy} onChange={event=>setName(event.target.value)}/></label>
   <div className="grid gap-2" aria-label="Session cameras">{cameras.map(camera=>{
    const video=videos.find(video=>video.id===camera.video_id);
@@ -56,9 +58,16 @@ export function CameraSessionSettings({session,onSave,onClose}:Props){
   {pendingRemove&&<div role="alert" className="grid gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"><p>Remove <strong>{pendingRemove.name}</strong> from this session? Its {removedLinks} shared-person {removedLinks===1?'link':'links'} will be removed when you save. The video and all its boxes stay in the project.</p><div className="flex justify-end gap-2"><Button variant="outline" size="sm" disabled={busy} onClick={()=>setRemoveId('')}>Keep camera</Button><Button variant="destructive" size="sm" disabled={busy} onClick={()=>{setCameras(current=>current.filter(camera=>camera.id!==pendingRemove.id));setRemoveId('');}}>Remove from session</Button></div></div>}
   <section className="grid gap-3 border-t border-border pt-4" aria-label="Add existing camera"><h3 className="text-sm font-medium">Add a camera recording</h3>{loading?<p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin"/>Loading project videos…</p>:available.length?<div className="flex items-center gap-2"><NativeSelect className="min-w-0 flex-1" aria-label="Existing video to add to session" value={videoId} disabled={busy||cameras.length>=64} onChange={event=>setVideoId(event.target.value)}><option value="">Choose a project video</option>{available.map(video=><option key={video.id} value={video.id}>{video.name} · {video.id.slice(0,6)}</option>)}</NativeSelect><Button variant="outline" size="sm" disabled={busy||!videoId||cameras.length>=64} onClick={addCamera}><Plus/>Add camera</Button></div>:<p className="text-sm text-muted-foreground">No additional ready videos. Upload a video to this project, then return here.</p>}<Button variant="ghost" size="sm" className="justify-self-start" disabled={busy||loading} onClick={()=>setReload(value=>value+1)}>Refresh videos</Button></section>
   {cameras.length<2&&<p className="text-xs text-muted-foreground">Add at least two camera recordings to use synchronized playback and session export.</p>}
+  <section className="grid gap-3 border-t border-border pt-4"><h3 className="font-medium">Identity validation</h3><label className="flex gap-2 text-sm"><input type="checkbox" checked={strict} disabled={busy||importBusy} onChange={e=>setStrict(e.target.checked)}/>One box per local and global ID in each camera frame (strict tracking mode)</label><p className="text-xs text-muted-foreground">Resolve existing conflicts in Statistics before enabling. Same global ID across different cameras is allowed.</p></section>
+  {onReplaced&&<section className="grid gap-3 border-t border-border pt-4"><h3 className="font-medium">Annotation management</h3><p className="text-sm">Keep videos, camera names and synchronization. Export a backup before changing labels.</p>
+   <Button variant="outline" disabled={busy||importBusy} onClick={async()=>{try{await onBeforeChange?.();const r=await fetch('/api/camera-sessions/'+session.id+'/pitch-export');if(!r.ok)throw Error('Backup export failed. Resolve incompatible or duplicate annotations first.');const blob=await r.blob();const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mva-annotations-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setError(message(e))}}}>Download current annotations</Button>
+   <PitchImport projectId={session.project_id} videos={videos} disabled={busy} session={session} onCreated={onReplaced} onBusy={setImportBusy} onBeforeChange={onBeforeChange}/>
+   <Button variant="outline" disabled={busy||importBusy||!session.cameras.length} onClick={async()=>{setBusy(true);setError('');setClearImpact(null);setConfirmed(false);try{await onBeforeChange?.();setClearImpact(await api<Impact>('/camera-sessions/'+session.id+'/pitch-clear',{method:'POST',body:new FormData()}))}catch(e){setError(message(e))}finally{setBusy(false)}}}>Preview clear all annotations</Button>
+   {clearImpact&&<><ImpactTable impact={clearImpact}/><label className="flex gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Clear all labels shown above. I have saved any needed backup.</label><Button variant="destructive" disabled={!confirmed||busy||importBusy} onClick={async()=>{setBusy(true);setError('');try{await onBeforeChange?.();const body=new FormData();body.append('replacement_token',clearImpact.replacement_token);const result=await api<{session:CameraSession}>('/camera-sessions/'+session.id+'/pitch-clear',{method:'POST',body});await onReplaced(result.session)}catch(e){setError(message(e))}finally{setBusy(false)}}}>Confirm clear annotations</Button></>}
+  </section>}
   {duplicateName&&<p className="text-sm text-destructive" role="alert">Give each camera a different name.</p>}
   {changedWhileEditing&&<p className="text-sm text-destructive" role="alert">This session changed while these settings were open. Close and reopen settings before saving.</p>}
   {error&&<p className="error" role="alert">{error}</p>}
-  <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button><Button disabled={busy||!name.trim()||cameras.length<minimum||cameras.some(camera=>!camera.name.trim())||duplicateName||changedWhileEditing||!!pendingRemove} onClick={()=>void save()}>{busy&&<LoaderCircle className="animate-spin"/>}Save session</Button></div>
+  <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy||importBusy} onClick={onClose}>Cancel</Button><Button disabled={busy||importBusy||!name.trim()||cameras.length<minimum||cameras.some(camera=>!camera.name.trim())||duplicateName||changedWhileEditing||!!pendingRemove} onClick={()=>void save()}>{busy&&<LoaderCircle className="animate-spin"/>}Save session</Button></div>
  </Modal>;
 }

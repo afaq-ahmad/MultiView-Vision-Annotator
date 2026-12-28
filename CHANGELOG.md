@@ -1,3 +1,11 @@
+# MVA 0.3.0 — annotation workflow and rebranding
+
+- Reuse indexed recordings; create a camera session from the project page.
+- Confirmed portable annotation clear and replacement, retaining session and optional sync.
+- Bulk local track merging, strict identity validation, conflict navigation and statistics.
+- Standalone local track coverage, original MVA visual identity, Windows setup build recipe.
+- Backward-compatible legacy portable format and data paths.
+
 # Changelog
 
 ## 3.14.1

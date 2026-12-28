@@ -1,3 +1,7 @@
+import {identityConflicts} from './mva-stats';
+import type {CameraSession} from './multicam';
+let strictSession:CameraSession|null=null;
+export function setStrictSession(session:CameraSession|null){strictSession=session;}
 import {extendRecovery,writeRecovery,readRecovery,deleteRecovery,journalKey} from './recovery-journal';
 import {editTrack,canEditTrack} from './track-edit';
 import {repairMarker,repairBetweenNewBoxes} from './gap-repair';
@@ -63,6 +67,7 @@ function commitDomain(label:string,fn:(d:Domain)=>void,trackOnly=false,annotatio
     after=clone(before);fn(after);invalidate(before,after);validateDomain(after,s.project.videos);
     for(const col of Object.keys(before) as (keyof Domain)[])for(const id of new Set([...Object.keys(before[col]),...Object.keys(after[col])]))if(!same(before[col][id],after[col][id]))changes.push({collection:col,id,before:before[col][id]??null,after:after[col][id]??null});
    }
+   if(strictSession?.strict_ids&&strictSession.project_id===s.project.id){const conflict=identityConflicts(after,strictSession)[0];if(conflict)throw Error(conflict.camera+' frame '+conflict.frame+': duplicate '+conflict.kind+' ID '+conflict.id);}
   }catch(e){s.toast(String(e));return false;}
   if(!changes.length)return true;
   if(changes.length>50000&&!annotationImport){s.toast('This action changes more than 50,000 items. Choose a smaller frame range. Nothing was changed.');return false;}

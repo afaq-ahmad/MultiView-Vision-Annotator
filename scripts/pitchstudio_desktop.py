@@ -38,7 +38,7 @@ def main():
         import av
         import websockets
         db.init()
-        print(f'PitchStudio Annotator {APP_VERSION}: frontend, PyAV {av.__version__}, WebSockets {websockets.__version__}, SQLite OK')
+        print(f'MultiView Vision Annotator {APP_VERSION}: frontend, PyAV {av.__version__}, WebSockets {websockets.__version__}, SQLite OK')
         print(f'Data directory: {DATA}')
         return 0
     # Standard loopback port is also used by the backend Host/Origin allowlist.
@@ -50,7 +50,7 @@ def main():
                 return
             if server.should_exit:return
             time.sleep(.1)
-    print(f'PitchStudio Annotator {APP_VERSION}\nData: {DATA}\nOpen http://127.0.0.1:8765\nKeep this console open while annotating. Export/save before pressing Ctrl+C.')
+    print(f'MultiView Vision Annotator {APP_VERSION}\nData: {DATA}\nOpen http://127.0.0.1:8765\nKeep this console open while annotating. Export/save before pressing Ctrl+C.')
     if not args.no_browser:threading.Thread(target=open_when_ready,daemon=True).start()
     server.run()
     return 0 if server.started else 1

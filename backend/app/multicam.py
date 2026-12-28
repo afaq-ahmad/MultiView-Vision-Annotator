@@ -76,6 +76,8 @@ class SessionFields(Strict):
     people: list[SharedPerson] = Field(default_factory=list, max_length=10000)
     assignments: list[Assignment] = Field(default_factory=list, max_length=100000)
     checkpoint: ResumePoint | None = None
+    # Older sessions default to permissive until their existing conflicts are reviewed.
+    strict_ids: bool = False
 
     @model_serializer(mode='wrap')
     def serialize_checkpoint(self, handler):
@@ -160,7 +162,30 @@ def validate_session_snapshot(snapshot, project, *, minimum_cameras=0):
         if assignment['video_id'] not in scopes.get(assignment['identity_uuid'], set()):
             raise ValueError('Assigned local track does not belong to that camera video')
         assigned.add(local_key)
+    if value.get('strict_ids'):
+        conflicts=identity_conflicts(project['state'],value)
+        if conflicts: raise ValueError(conflicts[0])
     return value
+
+
+def identity_conflicts(state, session):
+    cameras={c['video_id']:c['name'] for c in session['cameras']}
+    people={p['id']:p['person_id'] for p in session['people']}
+    links={(a['video_id'],a['identity_uuid']):people.get(a['person_uuid']) for a in session['assignments']}
+    seen=set();errors=[]
+    for o in state['observations'].values():
+        vid=o['video_id']
+        if vid not in cameras:continue
+        count=len(list(box_items(o)))
+        if not count:continue
+        frame=o['frame_index'];identity=o['identity_uuid']
+        if count>1:errors.append(f"{cameras[vid]} frame {frame}: more than one box for local track {state['identities'][identity]['person_id']}")
+        gid=links.get((vid,identity))
+        if gid is not None:
+            key=(vid,frame,gid)
+            if key in seen:errors.append(f"{cameras[vid]} frame {frame}: duplicate global ID {gid}")
+            seen.add(key)
+    return errors
 
 
 def get_session(session_id, connection=None):

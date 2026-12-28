@@ -1,16 +1,16 @@
-# PitchStudio Annotator 0.2.0 — Windows setup and executable build
+# MultiView Vision Annotator 0.3.0 — Windows setup and executable build
 
 Two ways to use this application:
 
 - **Annotator/developer from source ZIP**: install Python once, run the provided setup. The release ZIP already contains the built React frontend. **Node/npm are not required** unless you modify frontend code or need to rebuild missing assets.
 - **Team distribution from EXE**: one developer builds the complete Windows application folder. Colleagues then run the executable without installing Python, Node.js, npm or development packages.
 
-This document describes the supported PitchStudio build, not FrameInsight's older installer. Do not run the inherited upstream packaging scripts.
+This document describes the supported MVA build, not FrameInsight's older installer. Do not run the inherited upstream packaging scripts.
 
 ## 1. Source ZIP: Python-first installation
 
 1. Install **64-bit Python 3.12** using the official Windows installer at https://www.python.org/downloads/windows/. Include the Python launcher (py).
-2. Extract the ZIP to a local writable folder, e.g. `C:\PitchStudio_Annotator`. Do not run directly from inside ZIP or store the live database on a network share. Open PowerShell in the extracted folder.
+2. Extract the ZIP to a local writable folder, e.g. `C:\MultiView_Vision_Annotator`. Do not run directly from inside ZIP or store the live database on a network share. Open PowerShell in the extracted folder.
 3. Verify Python and install backend dependencies:
 
 ```powershell
@@ -29,7 +29,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe scripts\pitchstudio_desktop.py
 ```
 
-Or double-click **Start-PitchStudio.cmd** after setup. The browser opens http://127.0.0.1:8765 when the loopback server is ready. Leave the console open; export/save before Ctrl+C. Source mode stores data in `.pitchstudio` inside the extracted folder unless `PITCHSTUDIO_DATA` is set. To upgrade without losing work, keep a backup and point the new release at the prior data directory, or import the exported checkpoint into a new project.
+Or double-click **Start-MVA.cmd** after setup. The browser opens http://127.0.0.1:8765 when the loopback server is ready. Leave the console open; export/save before Ctrl+C. Source mode stores data in `.pitchstudio` inside the extracted folder unless `PITCHSTUDIO_DATA` is set. To upgrade without losing work, keep a backup and point the new release at the prior data directory, or import the exported checkpoint into a new project.
 
 ## 2. What npm is and when you need it
 
@@ -91,8 +91,8 @@ Expected output:
 ```text
 deliverables/
   windows/
-    PitchStudioAnnotator/
-      PitchStudioAnnotator.exe
+    MultiViewVisionAnnotator/
+      MultiViewVisionAnnotator.exe
       _internal/
         frontend/dist/
         native libraries and Python runtime
@@ -102,7 +102,7 @@ deliverables/
       THIRD-PARTY-NOTICES/
 ```
 
-**Distribute the entire PitchStudioAnnotator directory**, normally zipped. Do not distribute only the EXE; it needs its accompanying files. On an annotator's machine, extract locally and double-click PitchStudioAnnotator.exe. No Python, npm, Node.js, compiler, Docker, GPU models or database service required. The console intentionally remains open for error diagnostics and graceful shutdown.
+**Distribute the entire MultiViewVisionAnnotator directory**, normally zipped. Do not distribute only the EXE; it needs its accompanying files. On an annotator's machine, extract locally and double-click MultiViewVisionAnnotator.exe. No Python, npm, Node.js, compiler, Docker, GPU models or database service required. The console intentionally remains open for error diagnostics and graceful shutdown.
 
 Data survives rebuilds/upgrades because a frozen build defaults to:
 
@@ -116,7 +116,7 @@ Important: the Windows EXE build has to be performed and verified on Windows. A 
 
 ## 4. Validate executable before giving it to annotators
 
-- Run `PitchStudioAnnotator.exe --self-test` from PowerShell; check the version, frontend, PyAV, websockets and SQLite report.
+- Run `MultiViewVisionAnnotator.exe --self-test` from PowerShell; check the version, frontend, PyAV, websockets and SQLite report.
 - Run the EXE normally (or with `--no-browser` if you prefer to open localhost manually).
 - Create a new project, index a short trusted local video, inspect a frame, import a portable event and export it again.
 - Close/reopen and import the saved checkpoint in a fresh project with identical videos; check timestamps, cursor, IDs and deleted tracks.
@@ -128,8 +128,9 @@ Important: the Windows EXE build has to be performed and verified on Windows. A 
 - `py` missing: install Python Launcher from official Python installer, then reopen terminal.
 - `npm`/node not found: install the official Node LTS MSI, restart PowerShell. Only necessary for frontend rebuild.
 - Missing frontend: check `frontend/dist/index.html` exists or rebuild.
-- Port 8765 in use: close the previous PitchStudio process gracefully; do not run two instances on the same port/data.
+- Port 8765 in use: close the previous MVA process gracefully; do not run two instances on the same port/data.
 - EXE has missing DLL/asset: verify entire folder was copied and run the self-test. Rebuild on Windows x64 with supported Python. Do not download random DLL files.
 - Low disk: exact original frame caches can be large for 4K. Keep data on a local SSD; back up/export first, then use supported cache controls.
-- Windows installer: this distribution is a portable one-folder executable, not an MSI/NSIS installer. The original upstream installer is retained for reference but disabled/not supported in PitchStudio.
+- **Full Windows setup EXE:** install NSIS 3.x, add `makensis.exe` to PATH, then run `.\scripts\build-installer.ps1 -RebuildFrontend`. It first builds and smoke-tests the one-folder application, then creates `deliverables/windows/MVA_v0.3.0_Windows_x64_Setup.exe` with the MVA logo, desktop/Start shortcuts and uninstaller. No administrator or Python/npm setup is needed on the target machine. This script needs native Windows verification; unsigned setup may require IT approval.
+- Keep the existing legacy `%LOCALAPPDATA%\PitchStudio Annotator\Data` location for upgrade compatibility. Close the earlier app, back up its data, and avoid simultaneous use of the same database. The installer deletes only its application directory, not project data.
 

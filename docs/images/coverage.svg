@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" role="img" aria-label="Example track coverage and missing frames">
+ <rect width="920" height="340" rx="24" fill="#101d2b"/><g font-family="system-ui,sans-serif" fill="#f2f7fa"><text x="34" y="48" font-size="25" font-weight="700">Track coverage: example</text><text x="34" y="76" font-size="15" fill="#afc1cf">Green = annotated • red = internal gap • gray = outside observed track span</text>
+ <g font-size="16"><text x="34" y="128">C130 · L5 · G10</text><text x="34" y="188">C132 · L12 · G10</text><text x="34" y="248">C133 · L25 · no global</text></g>
+ <g fill="#33485b"><rect x="255" y="108" width="620" height="26" rx="5"/><rect x="255" y="168" width="620" height="26" rx="5"/><rect x="255" y="228" width="620" height="26" rx="5"/></g>
+ <g fill="#22c55e"><rect x="255" y="108" width="620" height="26" rx="5"/><rect x="255" y="168" width="310" height="26"/><rect x="604" y="168" width="271" height="26"/><rect x="294" y="228" width="155" height="26"/><rect x="488" y="228" width="194" height="26"/></g><g fill="#ef4444"><rect x="565" y="168" width="39" height="26"/><rect x="449" y="228" width="39" height="26"/></g>
+ <g stroke="#8ea6b8" stroke-width="1"><path d="M255 264v8M410 264v8M565 264v8M720 264v8M875 264v8"/></g><g font-size="13" fill="#c0d5e0" text-anchor="middle"><text x="255" y="289">0</text><text x="410" y="289">40</text><text x="565" y="289">80</text><text x="720" y="289">120</text><text x="875" y="289">159</text></g>
+ <text x="34" y="320" font-size="14" fill="#afc1cf">Internal gaps need visual review; the object may truly be hidden or absent.</text></g>
+</svg>

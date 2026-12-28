@@ -1,6 +1,7 @@
 """Sports annotation import/export using FrameInsight's validated local database."""
 from collections import defaultdict, Counter
 import json
+import hashlib
 import math
 import uuid
 
@@ -8,10 +9,11 @@ from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.responses import JSONResponse
 
 from . import db
-from .multicam import get_session, insert_session
+from .multicam import get_session, insert_session, list_sessions, _replace_session, validate_session_snapshot, identity_conflicts
 from .pitch_format import Dataset, load_dataset, MAX_BYTES
 from .schema import MODELS, Operation, validate_state, identity_video_scopes
 from .geometry import box_items
+from .native_annotations import replacement_changes
 
 router=APIRouter()
 def uid():return str(uuid.uuid4())
@@ -23,14 +25,88 @@ def elapsed(rows,frame):
         raise ValueError('Decoded source timestamps are missing')
     return rows[frame]['seconds']-rows[0]['seconds']
 
-def make_import(pid, doc:Dataset, mapping, revision, restore_progress=False):
+def replacement_impact(c, project, mapping, doc=None, sid=None, retain_sync=True, restore_progress=False):
+    """Bind a destructive preview to the exact file, mapping and both revisions."""
+    if not isinstance(mapping, dict) or not mapping or len(set(mapping.values())) != len(mapping):
+        raise ValueError('Choose distinct target recordings')
+    vids = set(mapping.values())
+    if not vids <= set(project['videos']):
+        raise ValueError('Target recordings must belong to this project')
+    session = get_session(sid, c) if sid else None
+    if session and (session['project_id'] != project['id'] or vids != {cam['video_id'] for cam in session['cameras']}):
+        raise ValueError('Replace the complete existing session, using its exact recordings')
+    for other in list_sessions(project['id'], c):
+        if other['id'] != sid and vids & {cam['video_id'] for cam in other['cameras']}:
+            raise ValueError(f"Recording is shared with session {other['name']}; replacement would also change that session. Back up and unlink it first.")
+    if doc:
+        if set(mapping) != {cam.camera_id for cam in doc.cameras}:
+            raise ValueError('Map every input camera')
+        for cam in doc.cameras:
+            v = project['videos'][mapping[cam.camera_id]]
+            if v['status']!='ready' or (v['width'],v['height'],v['frame_count'])!=(cam.width,cam.height,cam.frame_count) or abs(v['nominal_fps']-cam.fps)>0.02:
+                raise ValueError(f'{cam.camera_id}: dimensions, frame count, FPS or readiness mismatch')
+            if cam.source_sha256 and (v.get('source_hash') or '').lower()!=cam.source_sha256.lower():
+                raise ValueError(f'{cam.camera_id}: source SHA-256 mismatch')
+    scopes = identity_video_scopes(project['state'])
+    counts = Counter()
+    for row in project['state']['observations'].values():
+        counts[row['video_id']] += len(list(box_items(row)))
+    incoming = {mapping[cam.camera_id]:cam for cam in doc.cameras} if doc else {}
+    rows = [{'video_id':vid, 'video_name':project['videos'][vid]['name'],
+             'existing_tracks':sum(vid in scope for scope in scopes.values()), 'existing_boxes':counts[vid],
+             'imported_boxes':len(incoming[vid].annotations) if vid in incoming else 0,
+             'imported_tracks':(len({r.local_id for r in incoming[vid].annotations if r.local_id is not None})+sum(r.local_id is None for r in incoming[vid].annotations)) if vid in incoming else 0}
+            for vid in sorted(vids)]
+    impact = {'project_revision':project['revision'],'session_revision':session['revision'] if session else None,'cameras':rows,
+              'mapping':mapping,'session_id':sid,'retain_sync':retain_sync,'restore_progress':restore_progress,
+              'document_hash':hashlib.sha256(doc.model_dump_json().encode()).hexdigest() if doc else None}
+    impact['replacement_token']=hashlib.sha256(json.dumps(impact,sort_keys=True).encode()).hexdigest()
+    return impact
+
+
+def remove_mapped(project, mapping):
+    changes=[]
+    for vid in mapping.values():
+        removals=replacement_changes(project,vid)
+        for change in removals:
+            project['state'][change['collection']].pop(change['id'],None)
+        changes.extend(removals)
+    return changes
+
+
+def persist_changes(c,pid,revision,changes,label):
+    from .benchmarks.storage import check_references
+    for offset in range(0,max(len(changes),1),49000):
+        batch=changes[offset:offset+49000]
+        op=Operation(id=uid(),base_revision=revision,label=label,changes=batch)
+        check_references(c,pid,op.changes)
+        for change in batch:
+            if change['after'] is None:
+                c.execute('DELETE FROM entities WHERE project_id=? AND collection=? AND id=?',(pid,change['collection'],change['id']))
+            else:
+                c.execute('INSERT INTO entities VALUES(?,?,?,?)',(pid,change['collection'],change['id'],json.dumps(change['after'],allow_nan=False)))
+        revision+=1
+        c.execute('INSERT INTO operations VALUES(?,?,?,?,?)',(op.id,pid,revision,op.model_dump_json(),db.now()))
+    return revision
+
+
+def make_import(pid, doc:Dataset, mapping, revision, restore_progress=False, *, replace=False, session_id=None, retain_sync=True, replacement_token=''):
+
     if not isinstance(mapping,dict) or set(mapping)!={cam.camera_id for cam in doc.cameras} or not all(isinstance(v,str) for v in mapping.values()) or len(set(mapping.values()))!=len(mapping):
         raise ValueError('Choose a distinct target video for every source camera')
     with db.transaction() as c:
         project=db.get_state(c,pid)
         if project['revision']!=revision:raise db.Conflict(project['revision'])
         state=project['state']; scopes=identity_video_scopes(state)
-        if any(set(mapping.values())&v for v in scopes.values()) or any(r['video_id'] in mapping.values() for key in ('reviews','proposal_reviews') for r in state[key].values()):
+        previous=None;removed=[]
+        if replace:
+            impact=replacement_impact(c,project,mapping,doc,session_id,retain_sync,restore_progress)
+            if replacement_token!=impact['replacement_token']: raise ValueError('Replacement preview changed. Preview and confirm again.')
+            previous=get_session(session_id,c) if session_id else None
+            removed=remove_mapped(project,mapping)
+        elif session_id:
+            raise ValueError('Existing session requires confirmed replacement')
+        elif any(set(mapping.values())&v for v in scopes.values()) or any(r['video_id'] in mapping.values() for key in ('reviews','proposal_reviews') for r in state[key].values()):
             raise ValueError('Portable import requires unannotated target videos. Use a fresh project/video copy; existing work is never replaced.')
         if any(not vids for vids in scopes.values()):raise ValueError('Resolve existing unattached tracks before importing')
         people=[{'id':uid(),'person_id':p.global_id,'name':p.name or f'Player {p.global_id}','color':'#22d3ee','color_group':p.color_group} for p in doc.people]
@@ -51,7 +127,8 @@ def make_import(pid, doc:Dataset, mapping, revision, restore_progress=False):
             timestamps=ledger(c,vid)
             if len(timestamps)!=cam.frame_count:raise ValueError('Incomplete decoded frame ledger')
             offset=cam.offset_seconds if cam.offset_seconds is not None else -elapsed(timestamps,cam.skip_frames)
-            cameras.append({'id':uid(),'name':cam.camera_id,'video_id':vid,'offset_seconds':offset})
+            old=next((item for item in previous['cameras'] if item['video_id']==vid),None) if previous else None
+            cameras.append({**(old or {'id':uid(),'name':cam.camera_id,'video_id':vid}), 'offset_seconds':old['offset_seconds'] if old and retain_sync else offset})
             # Never infer a missing local identity from a global ID or proximity.
             # Every missing local ID gets its own provisional track.
             groups=defaultdict(list)
@@ -92,29 +169,58 @@ def make_import(pid, doc:Dataset, mapping, revision, restore_progress=False):
         classes=list(dict.fromkeys(project['classes']+['Player']))
         if len(classes)>100:raise ValueError('Project class limit exceeded')
         palette={**project['class_colors'],'Player':project['class_colors'].get('Player','#22d3ee')}
-        for change in added:
-            c.execute('INSERT INTO entities VALUES(?,?,?,?)',(pid,change['collection'],change['id'],json.dumps(change['after'],allow_nan=False)))
-        for offset in range(0,max(len(added),1),49000):
-            op=Operation(id=uid(),base_revision=revision,label='Import portable PitchStudio annotations',changes=added[offset:offset+49000])
-            revision+=1
-            c.execute('INSERT INTO operations VALUES(?,?,?,?,?)',(op.id,pid,revision,op.model_dump_json(),db.now()))
+        revision=persist_changes(c,pid,revision,removed+added,'Replace portable annotations' if replace else 'Import portable annotations')
         c.execute('UPDATE projects SET revision=?,classes=?,class_colors=? WHERE id=?',(revision,json.dumps(classes),json.dumps(palette),pid))
-        session=insert_session(c,pid,{'name':doc.name,'cameras':cameras,'people':people,'assignments':assignments,'checkpoint':doc.checkpoint.model_dump() if doc.checkpoint else None})
+        checkpoint=doc.checkpoint.model_dump() if doc.checkpoint else None
+        if previous and checkpoint:
+            checkpoint['camera_id']=next(c['name'] for c in cameras if c['video_id']==mapping[checkpoint['camera_id']])
+        body={'name':previous['name'] if previous else doc.name,'cameras':cameras,'people':people,'assignments':assignments,'checkpoint':checkpoint}
+        # Legacy checkpoint conflicts can be restored for explicit correction only.
+        strict=previous.get('strict_ids',False) if previous else not (restore_progress and doc.checkpoint and identity_conflicts(state,{**body,'strict_ids':True}))
+        body['strict_ids']=strict
+        if previous:
+            value=validate_session_snapshot({**previous,**body},project)
+            c.execute('DELETE FROM camera_session_detached_assignments WHERE session_id=?',(previous['id'],))
+            session=_replace_session(c,previous,value,'replace portable annotations')
+        else:
+            session=insert_session(c,pid,body)
         return {'session':session,'warnings':dict(warnings),'boxes':sum(len(cam.annotations) for cam in doc.cameras)}
 
 def read_file(file):
     return load_dataset(file.file.read(MAX_BYTES+1))
 
 @router.post('/api/projects/{pid}/pitch-import/preview')
-def preview(pid:str, file:UploadFile=File(...)):
+def preview(pid:str, file:UploadFile=File(...),video_mapping:str=Form(''),session_id:str=Form(''),retain_sync:bool=Form(True),restore_progress:bool=Form(False)):
     db.snapshot(pid)
     doc=read_file(file)
-    return {'name':doc.name,'cameras':[{'camera_id':cam.camera_id,'video_name':cam.video_name,'width':cam.width,'height':cam.height,'frame_count':cam.frame_count,'fps':cam.fps,'skip_frames':cam.skip_frames,'offset_seconds':cam.offset_seconds,'source_sha256':cam.source_sha256,'reviewed_frames':len(cam.reviewed_frames),'boxes':len(cam.annotations)} for cam in doc.cameras],
+    result={'name':doc.name,'cameras':[{'camera_id':cam.camera_id,'video_name':cam.video_name,'width':cam.width,'height':cam.height,'frame_count':cam.frame_count,'fps':cam.fps,'skip_frames':cam.skip_frames,'offset_seconds':cam.offset_seconds,'source_sha256':cam.source_sha256,'reviewed_frames':len(cam.reviewed_frames),'boxes':len(cam.annotations)} for cam in doc.cameras],
             'checkpoint':doc.checkpoint.model_dump() if doc.checkpoint else None,'people':len(doc.people),'boxes':sum(len(cam.annotations) for cam in doc.cameras),'missing_local_ids':sum(r.local_id is None for cam in doc.cameras for r in cam.annotations)}
+    if video_mapping:
+        with db.connect() as c:
+            result['impact']=replacement_impact(c,db.get_state(c,pid),json.loads(video_mapping),doc,session_id or None,retain_sync,restore_progress)
+    return result
 
 @router.post('/api/projects/{pid}/pitch-import')
-def import_portable(pid:str,file:UploadFile=File(...),video_mapping:str=Form(...),project_revision:int=Form(...),restore_progress:bool=Form(False)):
-    return make_import(pid,read_file(file),json.loads(video_mapping),project_revision,restore_progress)
+def import_portable(pid:str,file:UploadFile=File(...),video_mapping:str=Form(...),project_revision:int=Form(...),restore_progress:bool=Form(False),replace:bool=Form(False),session_id:str=Form(''),retain_sync:bool=Form(True),replacement_token:str=Form('')):
+    return make_import(pid,read_file(file),json.loads(video_mapping),project_revision,restore_progress,replace=replace,session_id=session_id or None,retain_sync=retain_sync,replacement_token=replacement_token)
+
+
+@router.post('/api/camera-sessions/{sid}/pitch-clear')
+def clear_portable(sid:str, replacement_token:str=Form('')):
+    with db.transaction() as c:
+        previous=get_session(sid,c)
+        pid=previous['project_id'];project=db.get_state(c,pid)
+        mapping={cam['name']:cam['video_id'] for cam in previous['cameras']}
+        impact=replacement_impact(c,project,mapping,sid=sid)
+        if not replacement_token:return impact
+        if replacement_token!=impact['replacement_token']:raise ValueError('Clear preview changed. Preview and confirm again.')
+        removed=remove_mapped(project,mapping)
+        validate_state(project['state'],project['videos'],visible_only=True)
+        revision=persist_changes(c,pid,project['revision'],removed,'Clear session annotations')
+        c.execute('UPDATE projects SET revision=? WHERE id=?',(revision,pid))
+        c.execute('DELETE FROM camera_session_detached_assignments WHERE session_id=?',(sid,))
+        value=validate_session_snapshot({**previous,'people':[],'assignments':[]},project)
+        return {'session':_replace_session(c,previous,value,'clear annotations')}
 
 @router.get('/api/camera-sessions/{sid}/pitch-export')
 def export_portable(sid:str,resume_camera:str|None=None,resume_time:float|None=None):

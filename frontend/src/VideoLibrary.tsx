@@ -18,7 +18,7 @@ import {Table, TableHeader, TableBody, TableRow, TableHead, TableCell} from './c
 import './library-table.css';
 import {Modal} from './components/AppDialog';
 import {Onboarding} from './components/Onboarding';
-import {APP_VERSION} from './release';
+import {APP_VERSION,APP_NAME} from './release';
 import type {CameraSession} from './multicam';
 
 export type LibraryVideo = Video & {project_id: string; project_name: string; finished: boolean; created_at?: string | null; updated_at?: string | null};
@@ -49,7 +49,7 @@ function lastPosition(videos: LibraryVideo[]) {
   } catch { return null; }
 }
 
-export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, onNewProject, onSettings, onTrim, onOpenSession}: {onOpen: (p: string, v: string) => Promise<void>; onNew: () => void; selectedProject:string|null; onSelectProject:(id:string|null)=>void; onNewProject:()=>void;onSettings:(id:string)=>void;onTrim:()=>void;onOpenSession?:(session:CameraSession)=>Promise<void>}) {
+export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, onNewProject, onSettings, onTrim, onOpenSession,onNewSession}: {onOpen: (p: string, v: string) => Promise<void>; onNew: () => void; selectedProject:string|null; onSelectProject:(id:string|null)=>void; onNewProject:()=>void;onSettings:(id:string)=>void;onTrim:()=>void;onOpenSession?:(session:CameraSession)=>Promise<void>;onNewSession?:()=>void}) {
   const [lab,setLab]=useState<'bench'|'data'|null>(null);
   const [projects,setProjects]=useState<{id:string;name:string;classes:string[]|string}[]>([]);
   const [frameCaches,setFrameCaches]=useState<Record<string,FrameCache>>({});
@@ -194,7 +194,7 @@ export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, o
         <div className="flex flex-wrap gap-2 mb-5"><Button size="sm" variant="outline" onClick={()=>setLab('bench')}><ChartNoAxesCombined size={15}/>Feature Benchmark</Button><Button size="sm" variant="outline" onClick={()=>setLab('data')}><Database size={15}/>Dataset Builder</Button></div>
         {cacheNotice&&<p role="status" className="mb-4 text-sm text-muted-foreground">{cacheNotice}</p>}
         {onOpenSession && <section aria-labelledby="camera-sessions-heading" className="mb-7">
-          <div className="mb-3 flex items-center justify-between gap-3"><h2 id="camera-sessions-heading" className="text-sm font-medium">Camera sessions</h2><span className="text-xs text-muted-foreground">Linked recordings with shared identities</span></div>
+          <div className="mb-3 flex items-center justify-between gap-3"><h2 id="camera-sessions-heading" className="text-sm font-medium">Camera sessions</h2><Button size="sm" disabled={!!busy} onClick={onNewSession}><Plus size={15}/>New camera session / import JSON</Button></div>
           {sessionsLoading ? <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle size={16} className="animate-spin"/>Loading camera sessions…</p> : sessionsError ? <p role="alert" className="error">{sessionsError} <Button variant="ghost" size="sm" onClick={() => setSessionsRefresh(value => value + 1)}>Retry</Button></p> : <div className="video-table-panel">
             <Table className="video-library-table" aria-label="Camera sessions">
               <TableHeader><TableRow><TableHead scope="col" className="h-10">Session</TableHead><TableHead scope="col" className="h-10">Cameras</TableHead><TableHead scope="col" className="h-10">Last updated</TableHead><TableHead scope="col" className="h-10 text-right">Actions</TableHead></TableRow></TableHeader>
@@ -206,7 +206,7 @@ export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, o
                   setBusy(session.id); setError('');
                   void onOpenSession(session).catch(error => {setError(message(error)); setBusy('');});
                 }}>{busy === session.id ? <LoaderCircle className="animate-spin"/> : <LayoutGrid/>}{busy === session.id ? 'Opening…' : 'Open session'}</Button><Button variant="ghost" size="icon-sm" disabled={!!busy} aria-label={'Delete camera session '+session.name} title="Delete session" onClick={()=>{setError('');setDeletingSession(session)}}><Trash2 size={15}/></Button></div></TableCell>
-              </TableRow>)}{!sessions.some(session => session.project_id === selectedProject) && <TableRow className="hover:bg-transparent"><TableCell colSpan={4} className="py-5 text-center text-sm text-muted-foreground">No camera sessions yet. Start new work and choose Multiple cameras to link recordings.</TableCell></TableRow>}</TableBody>
+              </TableRow>)}{!sessions.some(session => session.project_id === selectedProject) && <TableRow className="hover:bg-transparent"><TableCell colSpan={4} className="py-5 text-center text-sm text-muted-foreground">No camera sessions yet. Use New camera session / import JSON above to reuse your indexed recordings.</TableCell></TableRow>}</TableBody>
             </Table>
           </div>}
         </section>}
@@ -254,7 +254,7 @@ export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, o
           const data = new FormData(); data.append('file', file); setError('');
           void api<RestoreJob>('/imports/native', {method: 'POST', body: data}).then(setRestore).catch(e => setError(message(e)));
         }}/>{restore && <p role="status">{restore.status === 'completed' ? 'Backup restored. Your video is ready to open.' : restore.status === 'failed' ? restore.error || 'The backup could not be restored.' : 'Restoring your backup…'}</p>}{restore?.restored_project_id && <Button variant="outline" onClick={() => void api('/projects/' + restore.restored_project_id).then(project => {setProjects(rows=>[...rows.filter(p=>p.id!==project.id),project]);onSelectProject(project.id);return api<LibraryVideo[]>('/video-library').then(setVideos)}).catch(e => setError(message(e)))}>Open restored project<ArrowRight size={14}/></Button>}</details>
-        <div className="library-note"><span><LockKeyhole size={12}/>Your videos and annotations stay on this computer.</span><span>Frameinsight {APP_VERSION}</span></div>
+        <div className="library-note"><span><LockKeyhole size={12}/>Your videos and annotations stay on this computer.</span><span>{APP_NAME} {APP_VERSION}</span></div>
       </div>
       {deletingSession&&<Modal title="Delete camera session" busy={!!busy} onClose={()=>{if(!busy){setDeletingSession(null);setError('')}}}>
         <p>Delete <strong>{deletingSession.name}</strong>?</p>

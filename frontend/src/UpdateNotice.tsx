@@ -63,20 +63,20 @@ export function UpdateNotice({beforeUpdate}:{beforeUpdate:()=>Promise<void>}) {
   const hasDownload=!!download&&download.status!=='idle';
   const visibleVersion=hasDownload&&download?.version?download.version:release?.latest_version;
   const installerCanInstall=download?.can_install??release?.can_install;
-  const closingMessage=closing||(download?.status==='installing'?(download.message||'Closing Frameinsight to open the installer.'):'');
+  const closingMessage=closing||(download?.status==='installing'?(download.message||'Closing MultiView Vision Annotator to open the installer.'):'');
   const notesMatch=available&&(!hasDownload||download?.version===release?.latest_version);
   return <>
     <Button variant="ghost" size="icon-sm" className={'icon-button update-trigger '+(available&&!skipped?'has-update':'')} aria-label="Check for updates" title={available?'Update available':'Check for updates'} onClick={()=>{setOpen(true);void check(true)}}><RefreshCw size={17}/></Button>
-    {available&&!skipped&&!open&&!download?.automatic&&<aside className="update-banner" aria-label="Update available"><span><strong>Frameinsight {release.latest_version} is available</strong><small>{release.can_install?'Updates install automatically when you restart the app.':'See what’s new and choose when to update.'}</small></span><Button onClick={()=>setOpen(true)}>View update</Button><Button variant="ghost" size="icon-sm" className="icon-button" aria-label="Skip update for now" onClick={()=>setSkipped(true)}><X size={17}/></Button></aside>}
-    {download?.automatic?<Modal title={download.status==='checking'?'Starting Frameinsight':`Updating to ${download.version}`} onClose={()=>{}} busy>
-      <p role="status">{download.status==='checking'?'Checking for updates…':download.status==='installing'?'Installing the update. Frameinsight will reopen automatically.':'Downloading and verifying the latest update…'}</p>
+    {available&&!skipped&&!open&&!download?.automatic&&<aside className="update-banner" aria-label="Update available"><span><strong>MultiView Vision Annotator {release.latest_version} is available</strong><small>{release.can_install?'Updates install automatically when you restart the app.':'See what’s new and choose when to update.'}</small></span><Button onClick={()=>setOpen(true)}>View update</Button><Button variant="ghost" size="icon-sm" className="icon-button" aria-label="Skip update for now" onClick={()=>setSkipped(true)}><X size={17}/></Button></aside>}
+    {download?.automatic?<Modal title={download.status==='checking'?'Starting MultiView Vision Annotator':`Updating to ${download.version}`} onClose={()=>{}} busy>
+      <p role="status">{download.status==='checking'?'Checking for updates…':download.status==='installing'?'Installing the update. MultiView Vision Annotator will reopen automatically.':'Downloading and verifying the latest update…'}</p>
       {download.status==='downloading'&&<div className="update-progress"><progress aria-label="Update download progress" value={download.progress} max={1}/><span>{Math.round(download.progress*100)}%</span></div>}
       <p className="muted">Your videos and annotations are kept. If your computer asks for administrator authorization, use its system prompt.</p>
       {error&&<p role="alert">{error}</p>}
-    </Modal>:open&&<Modal title={visibleVersion?`Frameinsight ${visibleVersion}`:'App updates'} onClose={()=>setOpen(false)} busy={busy||!!closingMessage}>
+    </Modal>:open&&<Modal title={visibleVersion?`MultiView Vision Annotator ${visibleVersion}`:'App updates'} onClose={()=>setOpen(false)} busy={busy||!!closingMessage}>
       <p>Installed version: <strong>{release?.current_version||APP_VERSION}</strong></p>
       {error&&<p className="error" role="alert">{error}</p>}
-      {closingMessage?<p role="status">{closingMessage} Reopen Frameinsight after installation finishes.</p>:<>
+      {closingMessage?<p role="status">{closingMessage} Reopen MultiView Vision Annotator after installation finishes.</p>:<>
         {available||hasDownload?<>
           {notesMatch&&<div className="release-notes"><h3>What’s new</h3><pre>{release?.release_notes||'Improvements and fixes. Open the release page for details.'}</pre></div>}
           {release?.release_url&&<a href={release.release_url} target="_blank" rel="noreferrer">{notesMatch?'View release on GitHub ↗':`View latest release ${release.latest_version} ↗`}</a>}
