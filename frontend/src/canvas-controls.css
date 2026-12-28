@@ -1,0 +1,46 @@
+@layer theme, base, components, utilities;
+
+/* Drawing and view tools share the compact row above the image. */
+@layer components {
+  .processing-status { display:flex; align-items:center; gap:8px; padding:8px 16px; color:var(--muted-foreground); background:var(--muted); font-size:12px; }
+  .canvas-tool-group { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3px; }
+  .canvas-tool-divider { width: 1px; height: 16px; flex-shrink: 0; margin: 0 3px; background: var(--border); }
+  .canvas-tool-zoom { min-width: 36px; padding-inline: 3px; color: var(--muted-foreground); font: 10px var(--font-mono, ui-monospace, monospace); text-align: center; }
+  .canvas-buffering { position:absolute; top:10px; left:12px; max-width:calc(100% - 24px); display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 10px; border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--popover); color:var(--muted-foreground); font-size:11px; }
+  .canvas-dimensions { position:absolute; right:12px; bottom:10px; padding:5px 9px; border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--popover); color:var(--muted-foreground); font:11px var(--font-mono, ui-monospace, monospace); pointer-events:none; }
+  .canvas-dimensions span { color:var(--foreground); font-variant-numeric:tabular-nums; }
+  .canvas-settings { display:grid; gap:20px; }
+  .canvas-settings > label { display:grid; gap:8px; font-size:13px; }
+  .canvas-preference-row { display:flex; gap:20px; align-items:center; justify-content:space-between; }
+  .canvas-preference-row label { margin:0; font-size:13px; color:var(--foreground); }
+  .canvas-preference-row small { display:block; margin-top:5px; color:var(--muted-foreground); font-size:12px; line-height:1.5; }
+  .canvas-menu-color { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  .canvas-context-menu {
+    z-index: 80; min-width: 246px; max-width: min(330px, calc(100vw - 20px));
+    max-height: var(--radix-context-menu-content-available-height); overflow-y: auto;
+    padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-xl);
+    background: color-mix(in oklab, var(--popover) 94%, transparent); color: var(--popover-foreground);
+    box-shadow: 0 12px 48px color-mix(in oklab, var(--background) 65%, transparent);
+    backdrop-filter: blur(16px); font-size: 12px; line-height: 1.4;
+    animation: canvas-menu-in .12s ease-out;
+  }
+  .canvas-context-menu :is([role="menuitem"], [role="menuitemradio"]) {
+    display: flex; position: relative; align-items: center; gap: 10px;
+    min-height: 33px; padding: 7px 10px; border-radius: var(--radius-md);
+    outline: none; cursor: default; user-select: none;
+  }
+  .canvas-context-menu :is([role="menuitem"], [role="menuitemradio"])[data-highlighted] { background: var(--accent); color: var(--accent-foreground); }
+  .canvas-context-menu :is([role="menuitem"], [role="menuitemradio"])[data-disabled] { opacity: .4; pointer-events: none; }
+  .canvas-context-menu :is([role="menuitem"], [role="menuitemradio"]).canvas-menu-danger { color: var(--destructive); }
+  .canvas-context-menu svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--muted-foreground); }
+  .canvas-context-menu .canvas-menu-danger svg { color: inherit; }
+  .canvas-context-menu kbd { margin-left: auto; color: var(--muted-foreground); font: 10px var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
+  .canvas-menu-label { padding: 7px 10px 9px; color: var(--muted-foreground); font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .canvas-menu-label strong { display: block; margin-top: 4px; color: var(--popover-foreground); font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .canvas-menu-separator { height: 1px; margin: 5px; background: var(--border); }
+  @keyframes canvas-menu-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .canvas-context-menu { animation: none; } }
+}
+
+.canvas-context-menu [role="menuitemradio"][data-state="checked"]::after { content: "✓"; margin-left: auto; }

@@ -1,0 +1,130 @@
+FRAMEINSIGHT 3.14.1 — WINDOWS 11 (64-bit)
+
+INSTALL AND OPEN
+1. Download Window_setup.exe from the official Frameinsight release:
+   https://github.com/frameinsight/frameinsight-annotator/releases/latest
+2. Open Window_setup.exe and follow the installer.
+3. Double-click Frameinsight on your desktop. Your normal browser opens.
+4. Check that the app says LOCAL · 3.13.0.
+
+No terminal, Python, Node or GPU setup is needed. Annotation works offline;
+internet is needed for checking and downloading updates.
+
+YOUR FIRST ANNOTATION
+1. Click New project, name it, and enter class names (one per line).
+2. Open the project and click New video. Upload a video or enter its path.
+   To continue YOLO/MOT work, use Import annotations after it is ready.
+3. Once the video is ready, choose a class, press N and drag a box around
+   one object (for example, a person).
+4. Each new track gets its own ID. Press I to change its ID, class or color.
+   To continue an existing track, select it in the Tracks panel.
+5. Keep that object and class selected. Move a few frames forward, then
+   move or resize its box. Frames between corrections fill automatically.
+6. Go back and check those in-between frames. Correct any inaccurate box.
+7. Changes save automatically. Save or Ctrl+S saves immediately.
+
+Project videos appear in a table. Open starts editing; Resume returns to
+your saved frame. Search or filter the table to find a video.
+
+EDIT PROJECT AND CLASS NAMES
+Use Project settings from the project library or the editor's header.
+Edit classes is also beside the class buttons in the editor. Renaming a
+class updates its saved boxes and exports while keeping track IDs and box
+positions. You can add classes here too. Names can still be changed at the
+end using Edit project & classes on the Validate & export page.
+
+ONE OBJECT, MULTIPLE CLASSES
+Classes are the labels you created. For example, person_visible and
+person_extended can belong to the SAME track ID. Select that object,
+choose the other class, then draw its box. Do not create a second track
+for the same object. Copy to class copies the selected class across the
+track so you can resize the copied boxes. Check the selected object and
+class before making changes.
+
+WHEN AN OBJECT IS HIDDEN
+Delete removes the selected object's chosen class box on this frame.
+Shift+Delete opens Delete boxes in range. Both endpoints are included;
+other classes stay. Deleted ranges stop interpolation, even if you later
+draw at their ends. Restore range lets you fill between your boxes or
+recover original deleted boxes when edit history is available. Review its
+preview before applying. Ctrl+Z undoes the restoration.
+A missing box is recorded as absent for that class; the reason is not guessed.
+
+REVIEW, VALIDATE AND SHARE
+1. Click Finish, then Review in editor. The video already on your canvas
+   plays from frame 0 with all tracks and classes shown at 0.5x speed.
+2. Watch and check box placement and IDs. Use the controls below the canvas
+   to step through frames or play at 0.125x, 0.25x, 0.5x or 1x. Fix mistakes.
+3. Click Finish again, then I reviewed — continue.
+4. On Validate & export, choose whether you annotated all objects or only
+   selected objects. Click Run annotation validation.
+5. Fix any reported errors. When you see "Validation passed. You can export.",
+   click Prepare validated JSON, then Download annotations (.json).
+
+No second video is rendered. The downloaded JSON contains no video or images.
+Automatic checks validate saved data, IDs and class references. They cannot
+judge box placement, decide whether an object was missed, or tell whether
+two IDs are really the same object. Check these yourself during playback.
+If you change annotations, project names or class names, run validation
+again before exporting. Use Back to annotation to make box corrections.
+Finished videos can be reopened. Edits return them to In progress.
+Use Back up project from Help or the export page for a ZIP you can restore
+later. Keep your original videos as well. Restore a backup is in the
+project library. Annotation JSON is for sharing/training, not backup restore.
+
+HELPFUL CONTROLS
+F / D = next / previous frame. Shift+F / Shift+D = jump 10 frames.
+N = new object track. I = track ID, class and color. Ctrl+Z = undo.
+1 / 2 = first / second class. Tab = cycle classes when canvas has focus.
+Drag inside a selected box to move it; drag an edge/corner to resize.
+Scroll to zoom. Hold Space and drag to pan. Tap Space to play/pause.
+Track and class hide controls only change the view; boxes stay saved.
+Canvas settings beside the zoom tools lets you simplify or hide labels,
+keep source-pixel box dimensions visible, and turn off Confirm new tracks.
+IDs and colors are still assigned automatically; I remains available.
+View by class uses the project palette; View by track uses each track's color.
+Right-click overlapping boxes > Select overlapping box to choose one.
+These display preferences do not change saved annotations or exports.
+
+Help contains the guide. Press ? to search actions and shortcuts.
+
+HIDE OR REMOVE TRACKS
+Use the eye beside a track to hide both its boxes and labels. This only
+changes your view; hidden annotations remain saved and exported. Use the
+trash button to remove an unwanted track, then confirm. Ctrl+Z undoes it.
+In a multi-camera session these controls are under the active camera's
+track list. Deletion affects that camera only; Undo delete also restores
+its shared-person link. Retry frame reloads a failed preview without
+reloading the page.
+
+CLOSE, UPDATE AND BACK UP
+Closing the browser leaves Frameinsight running. Right-click its icon
+near the Windows clock and choose Exit Frameinsight after saving.
+Each time you start Frameinsight, it checks for a newer version. Updates
+are downloaded, verified and installed automatically, then the app reopens.
+No Update or Install button is needed. Offline checks let you keep working.
+Install version 3.10.2 once to enable automatic updates for future releases.
+You can also close the app and run a newer official Window_setup.exe.
+Updates and uninstalling preserve your saved work.
+
+Data: %LOCALAPPDATA%\Frameinsight\Data
+Logs: %LOCALAPPDATA%\Frameinsight\Logs\server.log
+Back up the entire data folder while Frameinsight is closed, or use a
+project backup ZIP. The installer is unsigned; Windows may show an
+unknown-publisher warning. Use the official release download.
+
+To remove old work, open its project and use the trash button in the video row.
+Confirm the filename. Deleting the video and annotations cannot be undone.
+Original files and downloaded exports are not deleted.
+
+Prepare a shorter video: choose Trim sections on the homepage. Play and press C
+to cut. Select a section and press Delete to remove it; Ctrl+Z undoes an edit.
+Choose Combine & save video, download the MP4, then upload it using New video.
+Trimming keeps the original width and height; the original file stays intact.
+
+
+CORRECT TRACK IDs
+Right-click a box or its label to split or merge tracks.
+- Split track starts a new ID at the frame you choose, across all classes.
+- Merge tracks keeps the selected ID. Choose the other track and confirm.
+Check the frame counts before saving. Press Ctrl+Z to undo either action.

@@ -1,0 +1,27 @@
+Bundled components remain under their original licenses; see individual files.
+PyAV 18.1.0 is BSD-3-Clause; its unmodified PyPI wheels contain
+FFmpeg and codec DLLs, including GPL components (x264, x265). Their source
+and matching build recipes are in the release's third-party-sources archive.
+See VIDEO-LIBRARY-SOURCES.txt and video-library-sources.json beside this file.
+Upstream projects:
+https://github.com/PyAV-Org/PyAV/tree/v18.1.0
+https://github.com/PyAV-Org/pyav-ffmpeg
+https://ffmpeg.org/download.html
+https://code.videolan.org/videolan/x264
+https://bitbucket.org/multicoreware/x265_git
+FFmpeg license: https://ffmpeg.org/legal.html
+Python: https://www.python.org/downloads/release/python-31312/
+React, React DOM, Konva, React Konva, Zustand, idb-keyval and Lucide
+license notices are included here, together with shadcn/ui, Radix UI,
+Tailwind utilities, class-variance-authority, clsx, tailwind-merge,
+tw-animate-css and their bundled runtime dependencies. The shadcn/ui
+components were generated from the official registry and are supplied
+as source under app/frontend-source/src/components/ui.
+The application backend is supplied
+as Python source under app/backend. Application frontend source and
+build files are supplied in app/frontend-source. On Debian, application source
+and notices are under /usr/share/doc/frameinsight/source and licenses.
+
+ijson 3.5.1 (BSD-3-Clause) and its bundled YAJL JSON parser (ISC)
+provide streaming annotation import. Their license notices are included with
+the installed Python distribution metadata. https://github.com/ICRAR/ijson
