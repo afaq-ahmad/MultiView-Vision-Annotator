@@ -12,10 +12,12 @@ import re
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-def convert(data, name='Imported event', only_forwarded=False):
+def convert(data, name='Imported event', only_forwarded=False, exclude_outside_pitch=False):
     if data.get('coordinate_system') != 'original_video_pixels' or data.get('frame_index_base') != 0:
         raise ValueError('Expected zero-based original_video_pixels visualization data')
     videos=data['videos']; stats=Counter()
+    if exclude_outside_pitch:
+        stats['skipped_outside_pitch'] = 0
     globals_set={p['global_player_id'] for p in data.get('players',[]) if p.get('global_player_id') is not None}
     globals_set|={r['global_player_id'] for v in videos for f in v['frames'] for r in f['players'] if r.get('global_player_id') is not None and r.get('observed')}
     if any(type(x) is not int or x<0 for x in globals_set): raise ValueError('Invalid global ID')
@@ -37,6 +39,12 @@ def convert(data, name='Imported event', only_forwarded=False):
             for r in f['players']:
                 if not r.get('observed') or r.get('kind')!='detection':
                     stats['skipped_prediction_only']+=1;continue
+                # SportsFlite already classifies detections rejected by its pitch filter.
+                # Keep all other stages, including unknown/unclassified detections.
+                # Filter per observation, never delete a whole player/track identity.
+                if exclude_outside_pitch and r.get('pipeline_stage') == 'excluded_outside_pitch':
+                    stats['skipped_outside_pitch'] += 1
+                    continue
                 if only_forwarded and r.get('pipeline_stage')!='forwarded_to_3d':
                     stats['skipped_non_forwarded']+=1;continue
                 box=r.get('bbox_xyxy_px')
@@ -62,11 +70,16 @@ def convert(data, name='Imported event', only_forwarded=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('input',type=Path);p.add_argument('output',type=Path)
-    p.add_argument('--name');p.add_argument('--only-forwarded',action='store_true')
+    p.add_argument('--name')
+    p.add_argument('--only-forwarded', action='store_true',
+                   help='Import only detections forwarded to 3D tracking.')
+    p.add_argument('--exclude-outside-pitch', action='store_true',
+                   help='Skip detections marked excluded_outside_pitch by SportsFlite. '
+                        'Other detections are retained, including those with unknown pitch status.')
     a=p.parse_args()
     if a.input.resolve()==a.output.resolve() or a.output.exists():p.error('Choose a new output path; existing files are never overwritten.')
     data=json.loads(a.input.read_text(encoding='utf-8'))
-    doc,stats=convert(data,a.name or a.input.stem.replace('-player-visualization','')[:150],a.only_forwarded)
+    doc,stats=convert(data,a.name or a.input.stem.replace('-player-visualization','')[:150],only_forwarded=a.only_forwarded, exclude_outside_pitch=a.exclude_outside_pitch)
     # The portable converter works with the standard library alone. The full
     # validator is used if application dependencies are installed.
     try:
