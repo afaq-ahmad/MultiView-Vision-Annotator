@@ -80,7 +80,7 @@ def scan_video(jid):
             width,height=stream.codec_context.width,stream.codec_context.height
             for n,frame in enumerate(source.decode(stream)):
                 if n==0:
-                    for data in frame.side_data:
+                    for data in frame.side_data.values():
                         if data.type.name=='DISPLAYMATRIX':display_matrix=list(struct.unpack('=9i',bytes(data)))
                 if n%50==0:
                     if cancelled(jid):return
