@@ -1,4 +1,4 @@
-# PitchStudio Annotator 0.2.0
+# PitchStudio Annotator
 
 Local, frame-accurate multi-view player annotation for football and other field sports. Start from detector/tracker outputs, correct one full-player box per camera/frame, then correct identities and colour groups without inventing 3D positions.
 
