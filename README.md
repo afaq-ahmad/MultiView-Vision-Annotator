@@ -1,24 +1,53 @@
-<p align="center"><img src="assets/mva-logo.png" width="100" alt="MultiView Vision Annotator logo"></p>
+<p align="center"><img src="assets/mva-logo.png" width="108" alt="MultiView Vision Annotator logo"></p>
 
-# MultiView Vision Annotator (MVA) 0.3.0
+# MultiView Vision Annotator (MVA)
 
-**Open-source visual annotation for single-camera and synchronized multi-camera workflows.**
+**Open-source, local-first image and video frame annotation for object tracking across one or multiple cameras.**
+
+[![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.3.0-teal.svg)](CHANGELOG.md)
+
+[Quick start](#quick-start-local-only) · [Try the demo](docs/DEMO.md) · [Annotation workflow](#daily-annotation-workflow) · [Portable JSON](docs/PITCH_FORMAT.md) · [Windows build](docs/PITCH_WINDOWS.md) · [Contribute](CONTRIBUTING.md)
+
+![Four football camera views with draft local and global IDs drawn from the demo annotation manifest](docs/images/demo-annotation-preview.jpg)
+
+*Illustrative annotation preview rendered from the reproducible demo's JSON on AI-generated fictional football scenes. This is not a screenshot of the editor, real match footage or validated tracking ground truth.*
+
+MVA helps computer-vision engineers and annotators turn detector/tracker predictions into reviewable datasets without starting every bounding box from scratch. Correct boxes in exact source frames, repair fragmented local tracks and connect identities across synchronized camera views. Export the same documented JSON format so work can resume or be integrated into training and evaluation pipelines.
+
+## What you can do
+
+| Capability | Why it matters |
+| --- | --- |
+| Single-camera and synchronized multi-camera sessions | Review one recording or several related views on a common timeline. Set frame skips and time offsets; preserve synchronization on export. |
+| Full-object bounding boxes | Draw, adjust, delete or review imported predictions, including overlapping boxes. Zoom/pan independently per camera. |
+| Local and global tracking identities | Merge/reassign local IDs over frame ranges, link tracks to shared people, and prevent duplicate IDs within a camera frame. |
+| Colour groups and occlusion | Assign groups to many shared identities; mark clear/front/back/occluded states and optional occlusion fractions. |
+| Annotation statistics and coverage | Inspect missing-frame ranges, unlinked local tracks, shared identities, collisions and per-camera counts; export reports. |
+| Checkpoint and bulk corrections | Save/resume with portable JSON, replace imported labels safely, and bulk-delete unwanted tracks after confirmation. |
+| Local-first workflow | Original videos and annotations stay on your machine. No cloud upload or model download is required for manual annotation. |
+
+## Use cases
+
+MVA is not limited to a football pitch. It can annotate basketball, cricket, hockey, badminton, events, pedestrian tracking and other object-tracking footage using the same portable format. It indexes video recordings; standalone images must first be prepared as ordered video frames. It does not reconstruct 3D coordinates or automatically validate cross-camera identities.
+
+| Basketball | Cricket and field hockey |
+| --- | --- |
+| ![Synthetic indoor basketball court with players](docs/images/demo-basketball.jpg) | ![Synthetic cricket and field hockey camera scenes](docs/images/demo-cricket-hockey.jpg) |
+
+*AI-generated illustrative sports imagery, not recordings from identifiable matches. The same workflow can be used on your own recordings; only the football example has a runnable demo manifest.*
 
 ![Illustrated multi-camera annotation workflow](docs/images/workflow.svg)
 
-MVA is designed for computer-vision engineers and annotators correcting detection, tracking and cross-camera identity predictions. Use it for sports, events, pedestrians and other tracking datasets. Work on exact video frames as images, retain source-pixel geometry, and use local/global identities independently. Standalone image datasets can be prepared as a numbered video/image sequence; MVA currently indexes video recordings, not arbitrary still-image folders.
-
-**Previously PitchStudio Annotator.** The repository remains at its existing URL until the owner chooses to rename it to `multiview-vision-annotator`. Existing `pitchstudio.annotations` JSON, database paths and environment variables remain compatible.
-
-Start from tracker outputs or create boxes manually. Correct full-object boxes, local IDs, optional global identities and colour/group labels. All processing is local. No 3D ground truth is inferred.
-
-**Based on [FrameInsight Annotator](https://github.com/frameinsight/frameinsight-annotator), MIT, revision `0614a5ef36469025cc5b5df4953a93935f351986`.** Thanks to the original FrameInsight contributors for their excellent video annotation engine, exact frame ledger, editor, history, validation and multi-camera features. Original copyright and MIT license remain in [LICENSE](LICENSE); original README and release workflow are retained as references under [docs/upstream](docs/upstream/). MVA is an independent adaptation, not an official FrameInsight release.
+**New to MVA?** Follow the [four-camera practice demo](docs/DEMO.md): create short local videos and starter annotations from the included synthetic imagery, import the manifest, review tracks, and export your corrected dataset.
 
 ## Quick start (local only)
 
-Prerequisites: Python 3.12 x64, a modern Chromium-based browser and enough local SSD space. The release includes a compiled frontend. Node.js/npm are required only to rebuild the frontend, not to run the shipped application. No model weights, recordings, databases, environments or node_modules are distributed.
+Prerequisites: Python 3.12 x64, a modern Chromium-based browser and enough local SSD space. Packaged Windows builds include a compiled frontend. For a source checkout, install Node.js/npm if `frontend/dist` is absent or you want to rebuild the frontend. No model weights, recordings, databases, environments or node_modules are distributed.
 
-Windows PowerShell from the extracted folder:
+Check [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) for a published installer when available. Otherwise clone or download the source and follow the instructions below.
+
+Windows PowerShell from the repository folder:
 
 ```powershell
 py -3.12 --version
@@ -39,9 +68,9 @@ Use http://127.0.0.1:8765. Keep the terminal open; export/save before Ctrl+C. No
 
 On a Windows x64 developer machine, run ` .\scripts\build-windows.ps1 ` (use `-RebuildFrontend` if code has changed). Ship the **whole** `deliverables/windows/MultiViewVisionAnnotator` folder. End users need neither Python nor npm. To create a single setup EXE, install NSIS 3.x and run `.\scripts\build-installer.ps1 -RebuildFrontend`. Windows build and runtime smoke tests must be performed on Windows. See the build guide.
 
-## Daily event workflow
+## Daily annotation workflow
 
-1. Convert the event's player-visualization debug JSON:
+1. Prepare a portable [annotation JSON](docs/PITCH_FORMAT.md), or convert SportsFlite player-visualization debug JSON:
    ```bash
    python scripts/convert_sportsflite.py path/to/player-visualization.json event-annotations.json
    ```
@@ -92,3 +121,10 @@ Backend: Python/FastAPI, Pydantic, SQLite, PyAV. Frontend: React/TypeScript, Kon
 cd frontend && npm test && npm run build
 ```
 See the upstream docs for native editor shortcuts and native file formats. Some legacy documentation describes features that are intentionally disabled or superseded; this README is authoritative for MVA.
+
+## Credits and license
+
+MVA is an independent adaptation and extension of [FrameInsight Annotator](https://github.com/frameinsight/frameinsight-annotator), originally derived from MIT-licensed revision `0614a5ef36469025cc5b5df4953a93935f351986`. Thank you to the original FrameInsight contributors for the video annotation engine, frame ledger, editor, history, validation and multi-camera foundations. The original copyright and MIT license remain in [LICENSE](LICENSE), and upstream references are preserved in [docs/upstream](docs/upstream/). MVA is not an official FrameInsight release.
+
+Previously named PitchStudio Annotator; the existing `pitchstudio.annotations` JSON, database paths and environment variables remain compatible.
+
