@@ -1,6 +1,10 @@
 # MultiView Vision Annotator 0.3.0 — Windows setup and executable build
 
-Two ways to use this application:
+## Recommended: standalone Windows setup
+
+The v0.3.0 offline installer is `MultiView_Vision_Annotator_v0.3.0_Windows_x64_Setup.exe`. Obtain it from [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) when published. It includes its own Windows x64 Python 3.13.17, PyAV 18.1.1 and compiled frontend, and requires no separate Python/npm install. Verify the [SHA-256 checksum and release notes](releases/mva-v0.3.0.md), back up existing projects and exit the old app before installing. Launch via the Start menu or desktop shortcut. The notification-area icon can open the editor, show the data folder, or exit. The unsigned package must be approved under your Windows/IT policy; never bypass a warning blindly. Uninstall leaves your project data intact.
+
+For developers and custom builds, there are two additional ways to use this application:
 
 - **Annotator/developer from source ZIP**: install Python once, run the provided setup. The release ZIP already contains the built React frontend. **Node/npm are not required** unless you modify frontend code or need to rebuild missing assets.
 - **Team distribution from EXE**: one developer builds the complete Windows application folder. Colleagues then run the executable without installing Python, Node.js, npm or development packages.
@@ -112,7 +116,7 @@ Data survives rebuilds/upgrades because a frozen build defaults to:
 
 The workspace/models folders are separate under the same per-user location. To use a specific existing source-install database, close all instances before pointing `PITCHSTUDIO_DATA` to the existing data directory. Never copy a live database or concurrently open one database from two app instances.
 
-Important: the Windows EXE build has to be performed and verified on Windows. A source ZIP is delivered, not a prebuilt Windows executable. The packaging script is intentionally unsigned. Do not bypass SmartScreen or endpoint-management policies; have your team inspect, sign/approve, and verify a produced package. PyAV's bundled native libraries have additional third-party license obligations. The build includes dependency notices and upstream reference material; review licensing of the precise Windows wheel binaries and corresponding-source requirements before distribution outside your team.
+Important: the Windows EXE build has to be performed and verified on Windows. The native PyInstaller script is a separate developer build route and is not the recipe for the already-tested offline setup. The packaging script is intentionally unsigned. Do not bypass SmartScreen or endpoint-management policies; have your team inspect, sign/approve, and verify a produced package. PyAV's bundled native libraries have additional third-party license obligations. The build includes dependency notices and upstream reference material; review licensing of the precise Windows wheel binaries and corresponding-source requirements before distribution outside your team.
 
 ## 4. Validate executable before giving it to annotators
 
@@ -134,3 +138,7 @@ Important: the Windows EXE build has to be performed and verified on Windows. A 
 - **Full Windows setup EXE:** install NSIS 3.x, add `makensis.exe` to PATH, then run `.\scripts\build-installer.ps1 -RebuildFrontend`. It first builds and smoke-tests the one-folder application, then creates `deliverables/windows/MVA_v0.3.0_Windows_x64_Setup.exe` with the MVA logo, desktop/Start shortcuts and uninstaller. No administrator or Python/npm setup is needed on the target machine. This script needs native Windows verification; unsigned setup may require IT approval.
 - Keep the existing legacy `%LOCALAPPDATA%\PitchStudio Annotator\Data` location for upgrade compatibility. Close the earlier app, back up its data, and avoid simultaneous use of the same database. The installer deletes only its application directory, not project data.
 
+
+## 6. Historical offline installer build and verification
+
+The exact distributed setup uses the archived [offline NSIS recipe](../packaging/mva-offline-windows/BUILD.md), not PyInstaller. See its [release metadata](releases/mva-v0.3.0-windows.json) for the exact tested payload source revision and manifest checksum. The archived recipe targets the earlier build commit; do not run it against current main without updating its pinned source inventory and re-validating the resulting package.

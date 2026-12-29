@@ -1,0 +1,14 @@
+{
+  "version": "0.3.0",
+  "tag": "v0.3.0",
+  "filename": "MultiView_Vision_Annotator_v0.3.0_Windows_x64_Setup.exe",
+  "size_bytes": 57993057,
+  "sha256": "3a333428b26c49ca0f212e9e3527f53aa9411c3a37eaf6e862972ec6ae8b63ca",
+  "source_commit": "9515c42bde7f62066bcdae994a7b17974a5148dffa9a1abb234574ea1b5e88af",
+  "build_manifest_sha256": "dc516f5a111e96b750d2b76a2c854b0742324e2c8557b78769c53879c0b4263e",
+  "python_version": "3.13.17",
+  "pyav_version": "18.1.1",
+  "target": "Windows 10/11 x64",
+  "signed": false,
+  "build_method": "cross-built offline NSIS installer with embedded Windows Python runtime"
+}

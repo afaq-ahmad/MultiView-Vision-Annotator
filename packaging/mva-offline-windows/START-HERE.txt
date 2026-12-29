@@ -1,0 +1,41 @@
+MultiView Vision Annotator 0.3.0 — Windows x64 offline setup
+==========================================================
+
+1. Export/back up your work from PitchStudio Annotator 0.2.0.
+2. Exit the old application using its notification-area tray icon before installation.
+3. Run MultiView_Vision_Annotator_v0.3.0_Windows_x64_Setup.exe on approved 64-bit Windows 10/11.
+4. Launch MultiView Vision Annotator from Start or the desktop shortcut.
+   Your default browser opens http://127.0.0.1:8765.
+5. Right-click the MVA tray icon to reopen the editor, open the project data folder,
+   or exit. Save/export before exiting.
+
+This installer bundles Python 3.13.17, PyAV 18.1.1, native video libraries,
+and the compiled React frontend. Python, npm, Node, Docker, ML models and
+internet access are not required for annotation.
+
+Installed application: %LOCALAPPDATA%\Programs\MultiView Vision Annotator
+Existing projects:    %LOCALAPPDATA%\PitchStudio Annotator\Data
+Logs:                 %LOCALAPPDATA%\PitchStudio Annotator\Logs
+
+The existing data path is intentionally retained. The installer and uninstaller
+do not remove projects. The old application can coexist on disk, but the two
+versions must not be run simultaneously. After upgrading, avoid opening the
+same database with the older version; restore a backup if you need to roll back.
+
+Runtime check (PowerShell):
+& "$env:LOCALAPPDATA\Programs\MultiView Vision Annotator\runtime\python.exe" "$env:LOCALAPPDATA\Programs\MultiView Vision Annotator\app\windows_server.py" --self-test
+
+The installer is unsigned and cross-built on Linux with the same Windows
+runtime method as 0.2.0. The payload is extracted and hash-verified, and the
+annotation/video and frontend regressions run on Linux. Native Windows
+installation/runtime testing remains unverified; do a workstation smoke test
+before team rollout. Follow your organization's approval process.
+
+Source: https://github.com/afaq-ahmad/MultiView-Vision-Annotator
+Source commit: 9515c42bde7f62066bcdae994a7b17974a5148dffa9a1abb234574ea1b5e88af
+App code is from the merged GitHub commit. The prior pinned Windows runtime
+uses PyAV 18.1.1 instead of the withdrawn 18.1.0. Packaging-only additions
+are included under app/source/packaging/mva-offline-windows/; build manifest
+contains exact dependency and payload hashes. Original FrameInsight MIT
+attribution, dependency licenses and matching video source references are
+bundled. Use trusted videos; the previous Pillow advisory remains.

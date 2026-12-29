@@ -1,7 +1,7 @@
 fastapi==0.139.0
 pydantic==2.12.4
 uvicorn==0.35.0
-av==18.1.0
+av==18.1.1
 python-multipart==0.0.32
 defusedxml==0.7.1
 Pillow==13.0.0

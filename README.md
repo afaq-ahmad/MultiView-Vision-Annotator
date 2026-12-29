@@ -7,7 +7,7 @@
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.3.0-teal.svg)](CHANGELOG.md)
 
-[Quick start](#quick-start-local-only) · [Try the demo](docs/DEMO.md) · [Annotation workflow](#daily-annotation-workflow) · [Portable JSON](docs/PITCH_FORMAT.md) · [Windows build](docs/PITCH_WINDOWS.md) · [Contribute](CONTRIBUTING.md)
+[Windows downloads](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) · [Quick start](#quick-start-local-only) · [Try the demo](docs/DEMO.md) · [Annotation workflow](#daily-annotation-workflow) · [Portable JSON](docs/PITCH_FORMAT.md) · [Windows build](docs/PITCH_WINDOWS.md) · [Contribute](CONTRIBUTING.md)
 
 ![Four football camera views with draft local and global IDs drawn from the demo annotation manifest](docs/images/demo-annotation-preview.jpg)
 
@@ -45,7 +45,7 @@ MVA is not limited to a football pitch. It can annotate basketball, cricket, hoc
 
 Prerequisites: Python 3.12 x64, a modern Chromium-based browser and enough local SSD space. Packaged Windows builds include a compiled frontend. For a source checkout, install Node.js/npm if `frontend/dist` is absent or you want to rebuild the frontend. No model weights, recordings, databases, environments or node_modules are distributed.
 
-Check [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) for a published installer when available. Otherwise clone or download the source and follow the instructions below.
+**Windows users:** visit [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) for the standalone x64 setup (when published). No Python, Node.js or npm installation is needed for the packaged application. Read the [v0.3.0 release notes and checksum](docs/releases/mva-v0.3.0.md) before installing. Source users can clone or download the repository and follow the steps below.
 
 Windows PowerShell from the repository folder:
 
