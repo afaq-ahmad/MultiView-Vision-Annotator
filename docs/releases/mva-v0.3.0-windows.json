@@ -10,5 +10,9 @@
   "pyav_version": "18.1.1",
   "target": "Windows 10/11 x64",
   "signed": false,
-  "build_method": "cross-built offline NSIS installer with embedded Windows Python runtime"
+  "build_method": "cross-built offline NSIS installer with embedded Windows Python runtime",
+  "third_party_sources_filename": "mva-v0.3.0-third-party-sources.tar.gz",
+  "third_party_sources_sha256": "dd256419d692d34adc95e781d8985be8d0f0ac4de58818172fb2c7d4db939d18",
+  "third_party_sources_size_bytes": 107760223,
+  "source_archives_verified": 22
 }

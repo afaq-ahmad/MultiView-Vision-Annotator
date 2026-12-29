@@ -14,4 +14,4 @@ On a trusted network-enabled developer machine, use the catalog-driven source co
 python scripts/collect_mva_sources.py --cache .pitchstudio-build/mva-source-cache --output mva-v0.3.0-third-party-sources.tar.gz
 ```
 
-This tool is intended to let the maintainer publish a durable matching source bundle alongside the installer. It requires network access to the official upstream archives or an already populated verified cache. Its full download was not executed in the restricted preparation environment.
+This tool is intended to let the maintainer publish a durable matching source bundle alongside the installer. It requires network access to the official upstream archives or an already populated verified cache. All 22 pinned archives were subsequently recovered and SHA-256-verified; the exact bwlame archive was recovered from the matching vendor CI dependency artifact when its original URL returned HTTP 404. The verified bundle is distributed with the v0.3.0 release. See [source verification](../../docs/releases/mva-v0.3.0-source-verification.json).

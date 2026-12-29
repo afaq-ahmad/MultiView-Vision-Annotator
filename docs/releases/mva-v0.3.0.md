@@ -1,6 +1,6 @@
 # MultiView Vision Annotator v0.3.0 — Windows x64
 
-The first standalone MVA public-distribution package is the **same installer the maintainer has reported working successfully on Windows**. Use [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) to obtain the installer when published.
+The first standalone MVA public-distribution package is the **same installer the maintainer has reported working successfully on Windows**. Download the installer and accompanying verification assets from [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases).
 
 ## Installation
 
@@ -49,6 +49,6 @@ Pass `--extracted PATH` after extracting with 7-Zip to verify every manifest-lis
 
 ## Source, notices and third-party libraries
 
-MVA's own source is MIT-licensed. The installed package includes its original source, MIT attribution, Python and dependency notices, GPL-3 license text, the actual PyAV source and exact FFmpeg vendor build recipe. The unmodified multimedia wheel includes GPL components. See [the exact source catalog](../../packaging/mva-offline-windows/video-library-sources.json), including direct upstream archive URLs and SHA-256 values, and [third-party notices](../../packaging/mva-offline-windows/THIRD-PARTY.txt). The same source catalog should accompany the binary as a release asset. The maintainer must maintain equivalent access to matching corresponding source (including the vendor build recipe, patches and enabled dependencies), including replacing unavailable source links or supplying the archives. The archived source references are not a legal certification.
+MVA's own source is MIT-licensed. The installed package includes its original source, MIT attribution, Python and dependency notices, GPL-3 license text, the actual PyAV source and exact FFmpeg vendor build recipe. The unmodified multimedia wheel includes GPL components. See [the exact source catalog](../../packaging/mva-offline-windows/video-library-sources.json), including direct upstream archive URLs and SHA-256 values, and [third-party notices](../../packaging/mva-offline-windows/THIRD-PARTY.txt). The release includes `mva-v0.3.0-third-party-sources.tar.gz` with all **22** catalog-listed matching archives, the vendor build recipe, patches, source catalog and GPL notice. Every archive matched the upstream pinned SHA-256 and was checked again inside the completed bundle (SHA-256: `dd256419d692d34adc95e781d8985be8d0f0ac4de58818172fb2c7d4db939d18`). The original bwlame URL returned HTTP 404; the original archive was recovered from [the matching vendor workflow artifact](https://github.com/PyAV-Org/pyav-ffmpeg/actions/runs/42721322180/artifacts/13721270512) and matched its pinned digest exactly. See [source verification](mva-v0.3.0-source-verification.json) and the release's `source-verification.json` asset. This provides durable matching source access without depending on the broken link. Maintain source availability for as long as the binary is distributed; this is not a legal certification.
 
 Thanks to the original FrameInsight contributors; the original copyright and MIT license are preserved.
