@@ -1,3 +1,17 @@
+# MVA releases
+
+## 0.3.0 — Windows x64 public distribution
+
+- Standalone offline setup with embedded Python and compiled frontend, original app runtime preserved.
+- Versioned release notes, SHA-256 and payload verification tooling.
+- Source setup now pins PyAV 18.1.1 to match the tested Windows package instead of the withdrawn 18.1.0.
+- Exact packaging/source provenance, third-party notices and upgrade guidance.
+- See [MVA v0.3.0 notes](docs/releases/mva-v0.3.0.md).
+
+---
+
+Historical upstream changelog (retained for attribution and technical reference):
+
 # MVA 0.3.0 — annotation workflow and rebranding
 
 - Reuse indexed recordings; create a camera session from the project page.
