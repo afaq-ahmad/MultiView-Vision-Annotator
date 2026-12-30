@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Describe one improvement per issue. If something is broken, please use the Bug report form instead.
-        Check [existing requests](https://github.com/frameinsight/frameinsight-annotator/issues?q=is%3Aissue%20label%3Aenhancement) first. Attach only examples that you can share publicly.
+        Check [existing requests](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/issues?q=is%3Aissue%20label%3Aenhancement) first. Attach only examples that you can share publicly, preferably synthetic or anonymized.
   - type: textarea
     id: problem
     attributes:
@@ -39,9 +39,9 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Operating system and Frameinsight version (optional)
+      label: Operating system and MVA version (optional)
       description: Include these if the request depends on your computer or app version.
-      placeholder: Windows 11, Frameinsight 3.9.1
+      placeholder: Windows 11, MVA 0.3.0
   - type: textarea
     id: examples
     attributes:
