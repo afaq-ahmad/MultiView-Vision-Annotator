@@ -8,7 +8,7 @@ body:
       value: |
         Report one problem per issue. Give the title a short, specific description, such as "Selected box dimensions disappear after releasing the mouse".
         Fields marked * are required. Plain language is fine; no technical knowledge is needed.
-        Check [existing issues](https://github.com/frameinsight/frameinsight-annotator/issues) first. Attach only screenshots or sample files that you can share publicly.
+        Check [existing issues](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/issues) first. Attach only screenshots or sample files that you can share publicly. For security vulnerabilities follow the [security policy](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/security/policy), not this form.
   - type: input
     id: operating-system
     attributes:
@@ -20,24 +20,24 @@ body:
   - type: input
     id: app-version
     attributes:
-      label: Frameinsight version
-      description: Copy the version shown beside LOCAL at the top of the app. If the app cannot open, say so and include the installer version if known.
-      placeholder: "3.9.1"
+      label: MVA version
+      description: Include the installed release version or source commit. If the app cannot open, say so and include the installer version if known.
+      placeholder: "0.3.0"
     validations:
       required: true
   - type: input
     id: installation
     attributes:
-      label: How did you install or run Frameinsight?
-      description: "Windows installer (Window_setup.exe), Ubuntu / Debian installer (.deb), source code, or another method. Write 'Not sure' if someone set it up for you."
-      placeholder: Windows installer (Window_setup.exe)
+      label: How did you install or run MVA?
+      description: "Windows x64 setup EXE, source checkout, or another method. Write 'Not sure' if someone set it up for you."
+      placeholder: Windows x64 setup EXE
     validations:
       required: true
   - type: input
     id: browser
     attributes:
       label: Browser
-      description: "Name the browser where you use Frameinsight, such as Chrome, Edge or Firefox. Include its version if known. If the problem happens before a browser opens, say so."
+      description: "Name the browser where you use MVA, such as Chrome, Edge or Firefox. Include its version if known. If the problem happens before a browser opens, say so."
       placeholder: Google Chrome
     validations:
       required: true
@@ -91,5 +91,5 @@ body:
     id: logs
     attributes:
       label: Error details or logs (optional)
-      description: Paste any available error text here. Leave this empty if you do not have it.
+      description: Paste relevant error text with tokens, paths containing personal information, and private data removed.
       render: text
