@@ -122,6 +122,13 @@ cd frontend && npm test && npm run build
 ```
 See the upstream docs for native editor shortcuts and native file formats. Some legacy documentation describes features that are intentionally disabled or superseded; this README is authoritative for MVA.
 
+## Community and support
+
+- [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Accessibility](ACCESSIBILITY.md)
+- [Support](SUPPORT.md) · [Report a bug or request a feature](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/issues/new/choose) · [Security policy](SECURITY.md)
+
+Please use synthetic or anonymized examples for public reports. Report vulnerabilities privately.
+
 ## Credits and license
 
 MVA is an independent adaptation and extension of [FrameInsight Annotator](https://github.com/frameinsight/frameinsight-annotator), originally derived from MIT-licensed revision `0614a5ef36469025cc5b5df4953a93935f351986`. Thank you to the original FrameInsight contributors for the video annotation engine, frame ledger, editor, history, validation and multi-camera foundations. The original copyright and MIT license remain in [LICENSE](LICENSE), and upstream references are preserved in [docs/upstream](docs/upstream/). MVA is not an official FrameInsight release.

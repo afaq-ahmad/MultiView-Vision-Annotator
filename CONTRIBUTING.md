@@ -1,21 +1,33 @@
-# Contributing to Frameinsight
+# Contributing to MultiView Vision Annotator (MVA)
 
-Use the source setup and test commands in the README. Work against an isolated `FRAMEINSIGHT_DATA` directory; never run acceptance tests on an annotator’s working database.
+Thank you for helping improve MVA. We welcome bug reports, documentation, accessibility feedback, tests and code contributions. Read our [code of conduct](CODE_OF_CONDUCT.md), [security policy](SECURITY.md) and [accessibility statement](ACCESSIBILITY.md).
 
-Use [New issue](https://github.com/frameinsight/frameinsight-annotator/issues/new/choose) and choose **Bug report** or **Feature request**. Report one problem or idea per issue and check existing issues first.
+## Report issues
 
-The bug form requires your operating system and version, Frameinsight version, installation method, browser, actual behavior, reproduction steps, expected behavior and how often it happens. Find the app version beside **LOCAL** at the top of Frameinsight. If the app cannot open or you cannot find a version, explain that in the field. Include relevant frame numbers, track IDs and class names in the steps. Screenshots, short recordings and error logs are optional; synthetic videos and minimal anonymized annotations are ideal. Do not include private videos, credentials or personal annotation data.
+Use [MVA's issue forms](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/issues/new/choose) for a bug, feature idea or accessibility report. Search existing issues first and keep each report focused. Include your MVA version or commit, OS, installation method, browser, reproduction steps, expected behavior, and relevant source frame numbers, camera/local/global IDs, or class names. Include sanitized logs or synthetic media where useful. Do not post private footage, credentials, customer data or personal annotations. Report vulnerabilities privately per SECURITY.md.
 
-The feature form asks about your current workflow, proposed behavior and who benefits. Blank issues are disabled for regular contributors; GitHub still allows maintainers to create them.
+## Develop and test
 
-Before opening a pull request:
+Follow the [README](README.md) and [Windows source setup](docs/PITCH_WINDOWS.md). Use a separate, temporary `PITCHSTUDIO_DATA` directory for development and acceptance tests; never test against an annotator's working database. Create a branch from the current default branch or fork the repository, make a focused change and open a pull request.
 
-1. Keep the change focused and describe the behavior it fixes.
-2. Preserve saved annotations, exact undo/redo history and compatibility with older backups. Model/export changes need explicit format versioning.
-3. Run relevant backend and frontend tests, the production frontend build, and browser tests for changed workflows.
-4. Check keyboard navigation, readable error messages, smaller laptop screens and the complete review/export flow.
-5. Update the beginner guide and JSON reference when behavior or formats change.
+From the repository root on Linux after setup:
+```bash
+.venv/bin/python -m pytest -q
+cd frontend
+npm ci
+npm test
+npm run build
+```
 
-Annotation features must not silently overwrite a human correction, fill an explicit deletion barrier, reassign an identity, or omit a class from delivery. Display filters must not change exported labels. Keep manual annotation usable offline without model downloads.
+On Windows, use `.\.venv\Scripts\python.exe -m pytest -q` and the equivalent `npm.cmd` commands. Run relevant browser tests for changed workflows and a native Windows smoke test for installer changes. Report unavailable environments and skipped tests honestly.
 
-By submitting a contribution, you agree that it is provided under this project’s MIT license. Third-party code and assets need compatible licensing and attribution.
+## Quality checklist
+
+- Preserve saved labels, exact frame indices, synchronization, identity scope, and undo/redo. Test older backups and portable JSON compatibility; breaking format changes require explicit versioning.
+- Never silently overwrite a human correction, fill an explicit deletion barrier, reassign an identity, or omit a class from delivery. Display filters must not alter exported labels. Keep manual annotation usable offline without model downloads.
+- Verify destructive operations, confirmation previews, shared-recording behavior and stale-revision safeguards.
+- Check keyboard navigation, accessible labels/focus, readable errors, laptop screens, and the complete review/export flow where relevant.
+- Update the [workflow guide](docs/MVA_WORKFLOW.md), [portable JSON reference](docs/PITCH_FORMAT.md), and user-facing docs for changed behavior.
+- For packaging, document the exact source and dependencies, verify checksums and run platform-specific tests. Do not commit generated installers, local databases, videos or private metadata to Git.
+
+Use the pull request template to summarize the change, link related issues and record verification. By contributing, you agree that your contribution is provided under this project's [MIT license](LICENSE). Third-party code and assets need compatible licensing and attribution.

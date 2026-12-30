@@ -1,0 +1,40 @@
+name: Accessibility report
+description: Report a barrier that makes MVA difficult or impossible to use.
+title: "[Accessibility]: "
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        See the [accessibility statement](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/blob/main/ACCESSIBILITY.md).
+        Do not include private data or medical information. Check existing issues first if you can.
+  - type: textarea
+    id: task
+    attributes:
+      label: Task and accessibility barrier
+      description: Explain what you were trying to do, where the barrier occurs, and how it affected the task.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What would help you complete the task?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: MVA version, operating system and browser
+      description: Include whichever details you know.
+      placeholder: MVA 0.3.0, Windows 11, Edge
+  - type: textarea
+    id: assistive-technology
+    attributes:
+      label: Assistive technology or settings (optional)
+      description: Keyboard, screen reader, magnification, contrast settings, or other input devices, if relevant.
+  - type: textarea
+    id: examples
+    attributes:
+      label: Additional context (optional)
+      description: Steps, a workaround, or a synthetic screenshot that illustrates the barrier.
