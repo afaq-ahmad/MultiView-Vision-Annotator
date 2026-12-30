@@ -267,3 +267,32 @@ test('Exit is available from home and only sends shutdown after confirmation',as
  await expect(page.getByRole('heading',{name:'MultiView Vision Annotator is closing'})).toBeVisible();
  expect(exitRequests).toBe(1);
 });
+
+test('statistics deletes only the confirmed camera-local row, keeps global player and restores link on undo',async({page,request})=>{
+ const s=await setup(request,2),empty=randomUUID(),segment=randomUUID();
+ const before=await state(request,s);
+ await fail(await request.post(`/api/projects/${s.pid}/operations`,{data:{id:randomUUID(),base_revision:before.revision,label:'Empty statistics track',video_id:s.videos[0],frame_index:0,changes:[
+  {collection:'identities',id:empty,before:null,after:{id:empty,person_id:41,name:'Track 41'}},
+  {collection:'segments',id:segment,before:null,after:{id:segment,video_id:s.videos[0],identity_uuid:empty,start:0,end:null,status:'verified'}}
+ ]}}));
+ await open(page,s);await person(page,25);await assign(page,1,25);await assign(page,41,25);
+ const linked=await session(request,s);
+ await page.getByRole('button',{name:'Statistics',exact:true}).click();
+ const statistics=page.getByRole('dialog',{name:'Annotation statistics'});
+ await statistics.getByRole('checkbox',{name:/Zero boxes only/}).check();
+ const action=statistics.getByRole('button',{name:'Delete Camera 1 · L41 · G25',exact:true});
+ await expect(action).toBeVisible();
+ await expect(statistics.getByRole('button',{name:'Delete Camera 1 · L1 · G25',exact:true})).toHaveCount(0);
+ await action.click();await statistics.getByRole('button',{name:'Cancel',exact:true}).click();
+ expect((await state(request,s)).state.identities[empty]).toBeDefined();
+ await action.click();await expect(statistics.getByRole('group',{name:'Confirm delete Camera 1 · L41 · G25'})).toContainText('0 boxes on 0 frames');
+ await statistics.getByRole('button',{name:'Confirm delete local ID'}).click();
+ await expect(action).toHaveCount(0);
+ await expect.poll(async()=>(await state(request,s)).state.identities[empty]).toBeUndefined();
+ expect((await state(request,s)).state.observations).toEqual(before.state.observations);
+ await expect.poll(async()=>(await session(request,s)).assignments).toEqual(linked.assignments.filter((a:any)=>a.identity_uuid!==empty));
+ expect((await session(request,s)).people).toEqual(linked.people);
+ await statistics.getByRole('button',{name:'Undo delete',exact:true}).click();
+ await expect(action).toBeVisible();
+ await expect.poll(async()=>(await session(request,s)).assignments.slice().sort((a:any,b:any)=>a.identity_uuid.localeCompare(b.identity_uuid))).toEqual(linked.assignments.slice().sort((a:any,b:any)=>a.identity_uuid.localeCompare(b.identity_uuid)));
+});
