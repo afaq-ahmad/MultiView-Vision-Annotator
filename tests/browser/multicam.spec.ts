@@ -207,3 +207,63 @@ test('split and merge in a camera keep the original shared link and protect agai
  expect((await session(request,s)).assignments).toEqual(original);
  expect(Object.keys((await state(request,s)).state.identities)).toEqual([original[0].identity_uuid]);
 });
+
+test('zero-frame cleanup previews, preserves boxes, refreshes links and supports undo',async({page,request})=>{
+ const s=await setup(request,2),empty=randomUUID(),segment=randomUUID();
+ const before=await state(request,s);
+ await fail(await request.post(`/api/projects/${s.pid}/operations`,{data:{id:randomUUID(),base_revision:before.revision,label:'Empty local track',video_id:s.videos[0],frame_index:0,changes:[
+  {collection:'identities',id:empty,before:null,after:{id:empty,person_id:300,name:'Track 300'}},
+  {collection:'segments',id:segment,before:null,after:{id:segment,video_id:s.videos[0],identity_uuid:empty,start:0,end:null,status:'verified'}}
+ ]}}));
+ await open(page,s);await person(page,12);await assign(page,300,12);
+ const linked=await session(request,s);
+ await page.getByRole('button',{name:'Remove zero-frame IDs',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Remove zero-frame local IDs'});
+ await dialog.getByRole('button',{name:'Preview empty IDs'}).click();
+ await expect(dialog).toContainText('1 empty local tracks found');
+ await expect(dialog).toContainText('L300');
+ await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+ expect((await state(request,s)).state.identities[empty]).toBeDefined();
+ await page.getByRole('button',{name:'Remove zero-frame IDs',exact:true}).click();
+ await dialog.getByRole('button',{name:'Preview empty IDs'}).click();
+ await dialog.getByRole('button',{name:'Remove 1 empty IDs'}).click();
+ await expect.poll(async()=>(await state(request,s)).state.identities[empty]).toBeUndefined();
+ expect((await state(request,s)).state.observations).toEqual(before.state.observations);
+ await expect.poll(async()=>(await session(request,s)).assignments).toEqual([]);
+ expect((await session(request,s)).people).toEqual(linked.people);
+ await page.getByRole('button',{name:'Undo delete',exact:true}).click();
+ await expect.poll(async()=>(await state(request,s)).state.identities[empty]).toBeDefined();
+ await expect.poll(async()=>(await session(request,s)).assignments).toEqual(linked.assignments);
+});
+
+test('expanded track controls do not collapse global list; ID searches and inspector scrolling work',async({page,request})=>{
+ const s=await setup(request,2);await page.setViewportSize({width:1280,height:720});await open(page,s);
+ await person(page,12);await person(page,35);
+ await page.getByRole('button',{name:'Select local track 1',exact:true}).click();
+ await page.getByText('Reassign local ID · frame range',{exact:true}).click();
+ await expect(page.getByRole('textbox',{name:'Search global IDs'})).toBeAttached();
+ const height=await page.locator('.mc-people-list').evaluate(el=>el.getBoundingClientRect().height);
+ expect(height).toBeGreaterThan(50);
+ const dimensions=await page.locator('.mc-people').evaluate(el=>({scroll:el.scrollHeight,client:el.clientHeight}));
+ expect(dimensions.scroll).toBeGreaterThan(dimensions.client);
+ await page.getByRole('textbox',{name:'Search global IDs'}).fill('35');
+ await expect(page.getByRole('button',{name:'Delete person 35',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Delete person 12',exact:true})).toHaveCount(0);
+ await page.getByRole('textbox',{name:'Search local IDs'}).fill('999');
+ await expect(page.getByRole('button',{name:'Select local track 1',exact:true})).toHaveCount(0);
+});
+
+test('Exit is available from home and only sends shutdown after confirmation',async({page})=>{
+ let exitRequests=0;
+ await page.route('**/api/application/exit',route=>route.request().method()==='GET'
+  ?route.fulfill({json:{available:true,token:'test-token'}})
+  :(exitRequests++,route.fulfill({json:{exiting:true}})));
+ await page.goto('/');
+ const exit=page.getByRole('button',{name:'Exit application',exact:true});
+ await expect(exit).toBeEnabled();
+ await exit.click();await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ expect(exitRequests).toBe(0);
+ await exit.click();await page.getByRole('button',{name:'Save and exit',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'MultiView Vision Annotator is closing'})).toBeVisible();
+ expect(exitRequests).toBe(1);
+});

@@ -60,6 +60,8 @@ app.include_router(multicam_delivery_router)
 app.include_router(large_annotation_import_router)
 from .pitch_api import router as pitch_router
 app.include_router(pitch_router)
+from .desktop_exit import router as desktop_exit_router
+app.include_router(desktop_exit_router)
 
 @app.middleware('http')
 async def local_only(request:Request,call_next):

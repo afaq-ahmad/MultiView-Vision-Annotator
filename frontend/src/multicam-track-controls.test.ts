@@ -38,3 +38,51 @@ describe('bulk local ID deletion',()=>{
   expect(d).toEqual(before);
  });
 });
+
+import {planEmptyTracks,deleteEmptyTracks} from './multicam-track-controls';
+describe('zero-frame cleanup',()=>{
+ const emptyFixture=()=>{
+  const d=fixture();
+  // Both cameras contain the same numeric ID; UUID and scope identify tracks.
+  for(const [id,video] of [['empty-a','camera-a'],['empty-b','camera-b'],['empty-c','camera-c']]){
+   d.identities[id]={id,person_id:300,name:'Empty'};
+   d.segments[id]={id,video_id:video,identity_uuid:id,start:0,end:null,status:'verified'};
+  }
+  d.identities.orphan={id:'orphan',person_id:400,name:'Orphan'};
+  return d;
+ };
+ it('cleans current camera and project orphan without touching other cameras or any box',()=>{
+  const d=emptyFixture(),before=structuredClone(d.observations),plan=planEmptyTracks(d,['camera-a']);
+  expect(plan.tracks.map(t=>t.identityId)).toEqual(['orphan','empty-a']);
+  expect(deleteEmptyTracks(d,plan)).toBe(2);
+  expect(d.observations).toEqual(before);expect(d.identities['empty-a']).toBeUndefined();
+  expect(d.identities['empty-b']).toBeDefined();expect(d.identities['empty-c']).toBeDefined();
+  expect(d.identities.shared).toBeDefined();expect(d.links.link).toBeDefined();
+ });
+ it('can clean selected session cameras in one operation',()=>{
+  const d=emptyFixture(),plan=planEmptyTracks(d,['camera-b','camera-a']);
+  expect(deleteEmptyTracks(d,plan)).toBe(3);expect(d.identities['empty-c']).toBeDefined();
+ });
+ it('rejects a preview when even a metadata-only observation is added after preview',()=>{
+  const d=emptyFixture(),plan=planEmptyTracks(d,['camera-a']);
+  d.observations.note={...emptyObservation('camera-a',5,'empty-a','empty-a'),id:'note',evidence_note:'Keep this'};
+  const before=structuredClone(d);expect(()=>deleteEmptyTracks(d,plan)).toThrow('changed');expect(d).toEqual(before);
+ });
+ it('protects occlusion intervals and unresolved segments',()=>{
+  const d=emptyFixture();d.intervals.empty={id:'empty',video_id:'camera-a',identity_uuid:'empty-a',start:0,end:2,reason:'occlusion',evidence_note:''};
+  d.segments['empty-b'].status='unresolved';
+  expect(planEmptyTracks(d,['camera-a','camera-b']).tracks.map(t=>t.identityId)).toEqual(['orphan']);
+ });
+ it('keeps a legacy identity and geometry from a different camera',()=>{
+  const d=emptyFixture();delete d.links.link;delete d.intervals.gap;delete d.observations.one;
+  const before=structuredClone(d.observations.two);
+  deleteEmptyTracks(d,planEmptyTracks(d,['camera-a']));
+  expect(d.identities.shared).toBeDefined();expect(d.observations.two).toEqual(before);expect(d.segments.b).toBeDefined();expect(d.segments.a).toBeUndefined();
+ });
+ it('handles hundreds of eligible tracks without manual ID entry',()=>{
+  const d=emptyFixture();
+  for(let n=0;n<400;n++){const id='track'+n;d.identities[id]={id,person_id:1000+n,name:id};d.segments[id]={id,video_id:'camera-a',identity_uuid:id,start:1,end:null,status:'verified'};}
+  expect(deleteEmptyTracks(d,planEmptyTracks(d,['camera-a']))).toBe(402);
+  expect(Object.keys(d.observations)).toHaveLength(2);
+ });
+});

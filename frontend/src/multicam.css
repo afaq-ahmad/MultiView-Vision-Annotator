@@ -18,3 +18,17 @@
 .pitch-notice{font-size:10px;color:var(--muted-foreground)}
 .pitch-checklist{display:grid;gap:6px;max-height:240px;overflow:auto;border:1px solid var(--border);padding:8px;border-radius:8px}
 .pitch-checklist label{display:flex;gap:7px;align-items:center;font-size:12px}
+
+/* Scroll the entire inspector instead of compressing the two track lists to
+   tiny or zero heights when range/occlusion tools are expanded. */
+.mc-people{width:clamp(270px,23vw,360px);overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+.mc-people>*{flex-shrink:0}
+.mc-people-list,.mc-local-list{flex:none;min-height:min(12vh,84px);max-height:clamp(150px,32vh,340px);overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable}
+.mc-local-tracks{max-height:none;min-height:0;flex-shrink:0}
+.mc-local-tracks>*{flex-shrink:0}
+.mc-id-search{padding:4px 10px 8px}
+.mc-id-search input{width:100%;height:32px;font-size:12px}
+.mc-local-tracks>[data-slot=button]{margin:4px 10px}
+.mc-people .pitch-track-tools{max-height:none;overflow:visible}
+.mc-session-history{position:sticky;bottom:0;background:var(--card,#111);z-index:2}
+@media(max-width:800px){.mc-people{width:clamp(210px,35vw,280px)}}

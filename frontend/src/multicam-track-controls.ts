@@ -67,3 +67,48 @@ export function deleteCameraTracks(domain:Domain,plan:BulkDeletePlan):number{
  for(const id of removed)delete domain.identities[id];
  return plan.observations;
 }
+
+/** Only genuinely empty tracks: no frame observation (even metadata-only), no
+ * explicit invisible interval, and no authored track attributes. Scope is by
+ * camera UUID, never the displayed numeric ID. Unscoped orphan IDs are global
+ * to the project and are separately identified in the confirmation. */
+export type EmptyTrackPlan={videoIds:string[];tracks:{identityId:string;localId:number|null;videoId:string|null}[]};
+export function planEmptyTracks(domain:Domain,videoIds:string[]):EmptyTrackPlan{
+ const vids=[...new Set(videoIds)].sort(),selected=new Set(vids),scopes=identityVideoScopes(domain);
+ const protectedByVideo=new Map<string,Set<string>>();
+ for(const collection of [domain.observations,domain.intervals])for(const row of Object.values(collection)){
+  if(!protectedByVideo.has(row.video_id))protectedByVideo.set(row.video_id,new Set());
+  protectedByVideo.get(row.video_id)!.add(row.identity_uuid);
+ }
+ for(const row of Object.values(domain.segments))if(row.status==='unresolved'){
+  if(!protectedByVideo.has(row.video_id))protectedByVideo.set(row.video_id,new Set());
+  protectedByVideo.get(row.video_id)!.add(row.identity_uuid);
+ }
+ const linked=new Set(Object.values(domain.links).flatMap(l=>[l.source,l.target]));
+ const tracks:EmptyTrackPlan['tracks']=[];
+ for(const identity of Object.values(domain.identities)){
+  if(Object.keys(identity.attributes||{}).length||linked.has(identity.id))continue;
+  const scope=scopes.get(identity.id)!;
+  if(!scope.size&&vids.length)tracks.push({identityId:identity.id,localId:identity.person_id,videoId:null});
+  else for(const videoId of scope)if(selected.has(videoId)&&!protectedByVideo.get(videoId)?.has(identity.id))tracks.push({identityId:identity.id,localId:identity.person_id,videoId});
+ }
+ tracks.sort((a,b)=>(a.videoId||'').localeCompare(b.videoId||'')||(a.localId??Infinity)-(b.localId??Infinity)||a.identityId.localeCompare(b.identityId));
+ return {videoIds:vids,tracks};
+}
+export function deleteEmptyTracks(domain:Domain,plan:EmptyTrackPlan){
+ if(JSON.stringify(planEmptyTracks(domain,plan.videoIds))!==JSON.stringify(plan))throw Error('Empty tracks changed. Preview cleanup again.');
+ if(!plan.tracks.length)throw Error('No empty tracks to remove.');
+ const byVideo=new Map<string,Set<string>>(),candidates=new Set<string>();
+ for(const track of plan.tracks){
+  candidates.add(track.identityId);
+  if(track.videoId!==null){
+   if(!byVideo.has(track.videoId))byVideo.set(track.videoId,new Set());
+   byVideo.get(track.videoId)!.add(track.identityId);
+  }
+ }
+ // The fresh preview proves no observations or intervals will be removed.
+ for(const segment of Object.values(domain.segments))if(byVideo.get(segment.video_id)?.has(segment.identity_uuid))delete domain.segments[segment.id];
+ const scopes=identityVideoScopes(domain);
+ for(const id of candidates)if(!scopes.get(id)?.size)delete domain.identities[id];
+ return plan.tracks.length;
+}
