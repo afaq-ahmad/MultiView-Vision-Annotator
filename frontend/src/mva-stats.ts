@@ -1,4 +1,5 @@
-import {boxKeys,type Domain,type Project} from './types';
+import {boxKeys,identityVideoScopes,type Domain,type Project} from './types';
+import {deleteCameraTrack} from './multicam-track-controls';
 import type {CameraSession,AppearanceRun,CameraTiming} from './multicam';
 export function runsOf(frames:Iterable<number>):AppearanceRun[]{
  const runs:AppearanceRun[]=[];for(const f of [...new Set(frames)].sort((a,b)=>a-b)){const last=runs.at(-1);if(last&&f===last.end+1)last.end=f;else runs.push({start:f,end:f});}return runs;
@@ -41,4 +42,24 @@ export type SessionStats=ReturnType<typeof sessionStatistics>;
 export function statisticsCsv(stats:SessionStats){
  const quote=(v:unknown)=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
  return [['camera','local_id','global_id','colour_group','boxes','annotated_frames','total_frames','first_frame','last_frame','offset_seconds','first_session_seconds','last_session_seconds','full_coverage','span_coverage','missing_frames','gap_ranges'].map(quote).join(','),...stats.tracks.map(t=>[t.camera,t.local,t.global,t.group,t.boxes,t.annotated,t.total,t.first,t.last,t.offsetSeconds,t.firstSessionSeconds,t.lastSessionSeconds,t.fullCoverage,t.spanCoverage,t.missing,t.gaps.map(g=>g.start+'-'+g.end).join(';')].map(quote).join(','))].join('\r\n');
+}
+
+
+/** Preview one exact statistics row, including non-box frame records. */
+export function planStatisticsTrackDelete(project:Project,session:CameraSession,video:string,identity:string){
+ const camera=session.cameras.find(c=>c.video_id===video),track=project.state.identities[identity];
+ if(!camera||!project.videos[video]||!track||session.project_id!==project.id||!identityVideoScopes(project.state).get(identity)?.has(video))throw Error('This camera track is no longer available. Refresh the statistics.');
+ const rows=Object.values(project.state.observations).filter(o=>o.video_id===video&&o.identity_uuid===identity);
+ const boxes=rows.reduce((n,o)=>n+boxKeys(o).length,0),frames=new Set(rows.filter(o=>boxKeys(o).length).map(o=>o.frame_index)).size;
+ const assignment=session.assignments.find(a=>a.video_id===video&&a.identity_uuid===identity);
+ const global=session.people.find(p=>p.id===assignment?.person_uuid)?.person_id??null;
+ const intervals=Object.values(project.state.intervals).filter(i=>i.video_id===video&&i.identity_uuid===identity).length;
+ return {projectId:project.id,revision:project.revision,sessionId:session.id,sessionRevision:session.revision,video,identity,camera:camera.name,local:track.person_id,global,boxes,frames,records:rows.length,intervals};
+}
+export type StatisticsDeletePlan=ReturnType<typeof planStatisticsTrackDelete>;
+/** The preview must still describe the same exact camera-local track. */
+export function applyStatisticsTrackDelete(project:Project,session:CameraSession,plan:StatisticsDeletePlan){
+ const fresh=planStatisticsTrackDelete(project,session,plan.video,plan.identity);
+ if(JSON.stringify(fresh)!==JSON.stringify(plan))throw Error('Annotations or session links changed. Preview the deletion again.');
+ return deleteCameraTrack(project.state,plan.video,plan.identity);
 }
