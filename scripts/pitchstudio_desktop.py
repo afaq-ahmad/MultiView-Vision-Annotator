@@ -43,6 +43,8 @@ def main():
         return 0
     # Standard loopback port is also used by the backend Host/Origin allowlist.
     server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=8765,loop='asyncio',http='h11',ws='websockets-sansio',access_log=False,use_colors=False))
+    from backend.app.desktop_exit import enable_desktop_exit
+    enable_desktop_exit(app,lambda: setattr(server,'should_exit',True))
     def open_when_ready():
         for _ in range(300):
             if server.started:
