@@ -24,3 +24,17 @@ MVA is the new name for PitchStudio Annotator. Portable schema `pitchstudio.anno
 
 ## Release verification
 Run `python -m pytest -q tests/test_pitch_portable.py tests/test_multicam*.py`, then `cd frontend && npm ci && npm test && npm run build`. On Windows run the packaged self-test and test opening 4–6 synchronized recordings, replacing labels, bulk merging, export/reimport, and resuming in the same project. Publish only after workstation and license review. The example diagrams are illustrative documentation, not captured screenshots or claims about actual datasets.
+
+## Clean up local IDs after range reassignment
+
+On the annotation screen, select **Remove zero-frame IDs** in the camera's track panel (or the single-video track panel). Choose **Clean all cameras in this session** if you want a session-wide cleanup. Preview the count and exact local IDs, then confirm. The scan covers every source frame, including frames outside the current synchronized range. It does not rely on the currently displayed frame, visibility toggle, or whether an ID is linked to a global player.
+
+Tracks with any observation (including metadata-only frame records), explicit invisible intervals, authored attributes, unresolved segments or native identity-decision links are protected. Truly unscoped orphan IDs are listed separately: they have no camera membership or frame observations anywhere in the project. The cleanup removes only eligible empty-track records and automatically detaches obsolete shared-person links, **never** global players, videos or annotation boxes. It is one undoable annotation edit; Ctrl+Z restores the deleted tracks and their camera-to-global links through the existing operation history. The preview must be repeated if the project changes before confirmation.
+
+The multi-camera right inspector scrolls as a whole; global and camera-local lists have their own bounded scrolling and independent search fields. Expand the range-reassignment and occlusion tools without collapsing the global list.
+
+## Save and exit
+
+In desktop-managed launches, **Exit** is available in the top bar on every page. Confirm **Save and exit** to pause playback, finish the active canvas edit, flush pending camera-session changes, save annotation operations, and request graceful server shutdown. If saving fails or jobs are still running, the application stays open with an error. Save and close other annotation tabs before exiting; the local server serves every tab. Once the closing message appears, close the browser tab and relaunch the application normally when needed. The browser itself is not forcibly closed.
+
+A plain ASGI development server does not expose process shutdown; use the desktop launcher (`scripts/pitchstudio_desktop.py`) to test this feature. For the next standalone offline Windows package, use the new `packaging/mva-windows/windows_server.py` entry point with the native launcher. It requests the launcher's existing WM_CLOSE lifecycle, rather than terminating the Python process from the browser. The historical v0.3.0 archive under `packaging/mva-offline-windows/` is deliberately unchanged: when preparing a newer package, stage a new recipe with this entry point and regenerate its source inventory and build manifest, then validate Windows exit and update the source/installer checksums. The PyInstaller build already uses the updated source desktop launcher. No new installer is part of these source changes.
