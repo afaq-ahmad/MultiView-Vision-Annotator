@@ -222,3 +222,35 @@ def test_strict_global_assignment_rejects_same_camera_overlap(tmp_path,monkeypat
     local[1]['person_uuid']=local[0]['person_uuid']
     with pytest.raises(ValueError,match='duplicate global ID'):
         update_session(session['id'],body)
+
+
+def test_occlusion_range_operation_persists_export_and_undo(tmp_path, monkeypatch):
+    from backend.app.schema import Operation
+    doc = Dataset.model_validate(specimen())
+    pid, mapping = setup_db(tmp_path, monkeypatch, doc)
+    session = make_import(pid, doc, mapping, 0)['session']
+    before = db.snapshot(pid)
+    original = load_dataset(export_portable(session['id']).body)
+    changes = []
+    for key, row in before['state']['observations'].items():
+        if row['video_id'] == mapping['C0'] and row['frame_index'] == 4:
+            local = before['state']['identities'][row['identity_uuid']]['person_id']
+            updated = dict(row, occlusion_position='back' if local == 1 else 'front',
+                           occluded=local == 1, review_state='draft')
+            changes.append(dict(collection='observations', id=key, before=row, after=updated))
+    op = Operation(id=str(uuid.uuid4()), label='Set camera occlusion · frame range',
+                   base_revision=before['revision'], video_id=mapping['C0'], changes=changes)
+    db.apply(pid, op)
+    exported = load_dataset(export_portable(session['id']).body)
+    labels = {r.local_id: r for r in exported.cameras[0].annotations if r.frame == 4}
+    assert labels[1].occlusion == 'back' and labels[1].occlusion_fraction == .2
+    assert labels[2].occlusion == 'front' and labels[2].occlusion_fraction == .7
+    assert exported.cameras[1:] == original.cameras[1:]
+    assert exported.people == original.people
+    assert [r.bbox for r in exported.cameras[0].annotations] == [r.bbox for r in original.cameras[0].annotations]
+    after = db.snapshot(pid)
+    inverse = [dict(collection=c.collection, id=c.id, before=c.after, after=c.before) for c in op.changes]
+    db.apply(pid, Operation(id=str(uuid.uuid4()), label='Undo occlusion range',
+                            base_revision=after['revision'], video_id=mapping['C0'], compensates=op.id, changes=inverse))
+    restored = load_dataset(export_portable(session['id']).body)
+    assert restored.cameras == original.cameras
