@@ -296,3 +296,17 @@ test('statistics deletes only the confirmed camera-local row, keeps global playe
  await expect(action).toBeVisible();
  await expect.poll(async()=>(await session(request,s)).assignments.slice().sort((a:any,b:any)=>a.identity_uuid.localeCompare(b.identity_uuid))).toEqual(linked.assignments.slice().sort((a:any,b:any)=>a.identity_uuid.localeCompare(b.identity_uuid)));
 });
+
+test('occlusion review applies a pair range, preserves other cameras and supports undo and single-camera review',async({page,request})=>{
+ const s=await setup(request,2,true),before=await state(request,s),identity=randomUUID(),segment=randomUUID(),video=s.videos[0];
+ const source=Object.values(before.state.observations).filter((o:any)=>o.video_id===video&&o.frame_index<4) as any[];
+ const changes=[{collection:'identities',id:identity,before:null,after:{id:identity,person_id:2,name:'Track 2',class_name:'Visible',color:'#fbbf24',box_styles:{'class:Visible':{class_name:'Visible',color:'#fbbf24'}}}},{collection:'segments',id:segment,before:null,after:{id:segment,video_id:video,identity_uuid:identity,start:0,end:null,status:'verified'}},...source.map(o=>{const id=randomUUID();return {collection:'observations',id,before:null,after:{...o,id,identity_uuid:identity,segment_id:segment,boxes:{'class:Visible':[150,80,250,300]}}};})];
+ await fail(await request.post('/api/projects/'+s.pid+'/operations',{data:{id:randomUUID(),base_revision:before.revision,label:'Seed overlapping second track',video_id:video,frame_index:0,changes}}));
+ const seeded=await state(request,s);await open(page,s);
+ await page.getByRole('button',{name:'Occlusion',exact:true}).click();const dialog=page.getByRole('dialog');await expect(dialog).toContainText('0–3 (4)');await dialog.getByRole('button',{name:'Review pair'}).click();
+ await expect(dialog.getByRole('button',{name:'Preview occlusion edits'})).toBeDisabled();await dialog.getByRole('button',{name:'A front / B back',exact:true}).click();await dialog.getByRole('button',{name:'Preview occlusion edits'}).click();await expect(dialog).toContainText('Update 8 observations on 4 source frames');
+ await dialog.getByRole('button',{name:'Confirm occlusion edits'}).click();await expect.poll(async()=>Object.values((await state(request,s)).state.observations).filter((o:any)=>o.video_id===video&&o.occlusion_position).length).toBe(8);await expect(dialog).toContainText('No crossing ranges match');
+ const after=await state(request,s);for(const [id,o] of Object.entries(after.state.observations) as [string,any][]){expect(o.boxes).toEqual(seeded.state.observations[id].boxes);if(o.video_id!==video||o.frame_index>=4)expect(o).toEqual(seeded.state.observations[id]);}
+ await dialog.getByRole('button',{name:'Undo occlusion edit'}).click();await expect.poll(async()=>(await state(request,s)).state.observations).toEqual(seeded.state.observations);
+ await dialog.getByRole('button',{name:'Close dialog'}).click();await page.getByRole('button',{name:'Back to project',exact:true}).click();await page.getByTestId('open-video-'+video).click();await page.getByRole('button',{name:'Occlusion',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('0–3 (4)');
+});
