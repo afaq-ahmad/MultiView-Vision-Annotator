@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
-!define VERSION "0.3.0"
+!define VERSION "0.4.0"
 Name "MultiView Vision Annotator"
 OutFile "..\..\deliverables\windows\MVA_v${VERSION}_Windows_x64_Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\MultiView Vision Annotator"
