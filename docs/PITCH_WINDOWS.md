@@ -1,8 +1,8 @@
-# MultiView Vision Annotator 0.3.0 — Windows setup and executable build
+# MultiView Vision Annotator 0.4.0 — Windows setup and executable build
 
 ## Recommended: standalone Windows setup
 
-The v0.3.0 offline installer is `MultiView_Vision_Annotator_v0.3.0_Windows_x64_Setup.exe`. Obtain it from [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) when published. It includes its own Windows x64 Python 3.13.17, PyAV 18.1.1 and compiled frontend, and requires no separate Python/npm install. Verify the [SHA-256 checksum and release notes](releases/mva-v0.3.0.md), back up existing projects and exit the old app before installing. Launch via the Start menu or desktop shortcut. The notification-area icon can open the editor, show the data folder, or exit. The unsigned package must be approved under your Windows/IT policy; never bypass a warning blindly. Uninstall leaves your project data intact.
+The v0.4.0 offline installer is `MultiView_Vision_Annotator_v0.4.0_Windows_x64_Setup.exe`. Obtain it from [GitHub Releases](https://github.com/afaq-ahmad/MultiView-Vision-Annotator/releases) when published. It includes its own Windows x64 Python 3.13.17, PyAV 18.1.1 and compiled frontend, and requires no separate Python/npm install. Verify the [release notes and checksum guidance](releases/mva-v0.4.0.md), back up existing projects and exit the old app before installing. Launch via the Start menu or desktop shortcut. Use Save and exit in the editor, or the notification-area icon to open the editor, show the data folder, or exit. The unsigned package must be approved under your Windows/IT policy; never bypass a warning blindly. Uninstall leaves your project data intact.
 
 For developers and custom builds, there are two additional ways to use this application:
 
@@ -135,10 +135,10 @@ Important: the Windows EXE build has to be performed and verified on Windows. Th
 - Port 8765 in use: close the previous MVA process gracefully; do not run two instances on the same port/data.
 - EXE has missing DLL/asset: verify entire folder was copied and run the self-test. Rebuild on Windows x64 with supported Python. Do not download random DLL files.
 - Low disk: exact original frame caches can be large for 4K. Keep data on a local SSD; back up/export first, then use supported cache controls.
-- **Full Windows setup EXE:** install NSIS 3.x, add `makensis.exe` to PATH, then run `.\scripts\build-installer.ps1 -RebuildFrontend`. It first builds and smoke-tests the one-folder application, then creates `deliverables/windows/MVA_v0.3.0_Windows_x64_Setup.exe` with the MVA logo, desktop/Start shortcuts and uninstaller. No administrator or Python/npm setup is needed on the target machine. This script needs native Windows verification; unsigned setup may require IT approval.
+- **Full Windows setup EXE:** install NSIS 3.x, add `makensis.exe` to PATH, then run `.\scripts\build-installer.ps1 -RebuildFrontend`. It first builds and smoke-tests the one-folder application, then creates `deliverables/windows/MVA_v0.4.0_Windows_x64_Setup.exe` with the MVA logo, desktop/Start shortcuts and uninstaller. No administrator or Python/npm setup is needed on the target machine. This script needs native Windows verification; unsigned setup may require IT approval.
 - Keep the existing legacy `%LOCALAPPDATA%\PitchStudio Annotator\Data` location for upgrade compatibility. Close the earlier app, back up its data, and avoid simultaneous use of the same database. The installer deletes only its application directory, not project data.
 
 
 ## 6. Historical offline installer build and verification
 
-The exact distributed setup uses the archived [offline NSIS recipe](../packaging/mva-offline-windows/BUILD.md), not PyInstaller. See its [release metadata](releases/mva-v0.3.0-windows.json) for the exact tested payload source revision and manifest checksum. The archived recipe targets the earlier build commit; do not run it against current main without updating its pinned source inventory and re-validating the resulting package.
+The v0.4.0 offline setup uses the [versioned NSIS recipe](../packaging/mva-offline-windows-v0.4.0/BUILD.md), not PyInstaller. The release assets record exact source revision and payload hashes. The historical v0.3.0 [recipe](../packaging/mva-offline-windows/BUILD.md) and [metadata](releases/mva-v0.3.0-windows.json) remain unchanged.

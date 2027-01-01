@@ -1,5 +1,16 @@
 # MVA releases
 
+## 0.4.0 — Annotation review and cleanup
+
+- Graceful Save and exit; native tray integration.
+- Remove zero-frame local IDs safely, including linked empty tracks.
+- Delete individual camera-local tracks from Statistics with confirmation and undo.
+- Scrollable annotation inspector, independent local/global search lists.
+- Camera-specific occlusion review with overlap statistics, two-track front/back range edits, visual preview and JSON diagnostic export.
+- Community standards, accessibility statement and improved contributor workflow.
+- Offline Windows x64 package; same portable JSON schema and per-user project paths.
+- See [MVA v0.4.0 notes](docs/releases/mva-v0.4.0.md).
+
 ## 0.3.0 — Windows x64 public distribution
 
 - Standalone offline setup with embedded Python and compiled frontend, original app runtime preserved.

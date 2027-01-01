@@ -1,0 +1,20 @@
+MultiView Vision Annotator is an independent adaptation of FrameInsight Annotator
+(MIT); source is bundled under app/source. Original copyright and license
+are retained. All dependencies retain their original licenses.
+
+Windows embeddable CPython 3.13.17 is downloaded unchanged from python.org.
+Published SHA-256: 9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38
+https://www.python.org/downloads/release/python-31317/
+https://www.python.org/ftp/python/3.13.17/Python-3.13.17.tgz
+
+PyAV 18.1.1 is BSD-3-Clause; unmodified wheels bundle FFmpeg and codec DLLs,
+including GPL components. The matching source archive URLs, hashes and
+exact upstream FFmpeg build recipe commit are in video-library-sources.json
+and the bundled PyAV source and vendor build recipe archives. The vendor recipe is the authoritative build reference; see the catalog for the matching dependency source URLs and checksums.
+The matching vendor source and build recipes:
+https://github.com/PyAV-Org/PyAV/tree/v18.1.1
+https://github.com/PyAV-Org/pyav-ffmpeg/tree/11aa2e28d0f07657da5f7256ba59e1e9214f9009
+
+Python wheel metadata and licenses, frontend third-party licenses, the
+original MIT license and FFmpeg GPL-3 text are included. No source video,
+private metadata, credentials, models, or team database is distributed.
